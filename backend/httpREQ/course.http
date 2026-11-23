@@ -1,7 +1,61 @@
 @baseUrl = http://localhost:3000
 # Thay bằng token hợp lệ từ phần đăng nhập; account phải active và có role instructor.
-@token = REPLACE_WITH_INSTRUCTOR_TOKEN
-@categoryId = 1
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU0NDYyNDAsImV4cCI6MTc5NTQ0NzE0MH0.xl6mPZusMpy-WAqj_ZBTvBINLtPA5l2Yv-IXRNI8OAY
+### Login - Learner
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "I_Love_Teaching"
+}
+### course get by user id
+### Get courses by user 57
+GET http://localhost:3000/courses/user/57
+Authorization: Bearer {{token}}
+
+
+
+### course post
+POST http://localhost:3000/courses/post
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "category_id": 1,
+  "title": "demo create 6",
+  "description": "An intensive IELTS Academic course designed to help learners improve their IELTS performance.",
+  "prerequisite_text": "Minimum English level: Intermediate (B1) or above",
+  "thumbnail_url": null,
+  "prerequisite_skills": [
+    {
+      "skill": "Reading",
+      "band": "5.5"
+    },
+    {
+      "skill": "Listening",
+      "band": "5.5"
+    }
+  ],
+  "expected_output_skills": [
+    {
+      "skill": "Reading",
+      "band": "7.0"
+    },
+    {
+      "skill": "Listening",
+      "band": "7.0"
+    },
+    {
+      "skill": "Writing",
+      "band": "7.0"
+    },
+    {
+      "skill": "Speaking",
+      "band": "7.0"
+    }
+  ]
+}
 
 ### 1. Tạo course detail (lưu id từ response cho bước 2)
 # @name createCourse

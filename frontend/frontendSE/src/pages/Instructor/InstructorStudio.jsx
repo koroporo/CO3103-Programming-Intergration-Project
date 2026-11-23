@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./InstructorStudio.css";
 import ielts_1 from "../../assets/ielts_1.jpg"; 
@@ -6,6 +6,34 @@ export default function InstructorStudio({ children }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [searchQuery, setSearchQuery] = useState("");
+
+    const [courses, setCourses] = useState([]);
+    const [loading, setLoading] = useState(true);
+    useEffect(() => {
+    const fetchInstructorCourses = async () => {
+        try {
+            const response = await fetch(
+                "http://localhost:3000/courses/instructor",
+                {
+                    credentials: "include"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch instructor courses");
+            }
+
+            const data = await response.json();
+            setCourses(data);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    fetchInstructorCourses();
+}, []);
 
     // Kiểm tra URL hiện tại để bật trạng thái active cho nút sidebar tương ứng
     const getActiveTab = () => {
@@ -25,7 +53,7 @@ export default function InstructorStudio({ children }) {
                 <div className="header-left">
                     <span 
                         className="logo-text" 
-                        onClick={() => navigate("/instructor-studio")}
+                        onClick={() => navigate("/")}
                         title="Trang chủ Instructor Studio"
                     >
                         ieltstrainer
@@ -147,29 +175,51 @@ export default function InstructorStudio({ children }) {
                 <main className="studio-content">
                     {/* Nếu có component con truyền vào (như QuizManager) thì hiển thị, ngược lại hiển thị nội dung My Courses mặc định */}
                     {children ? (
-                        children
-                    ) : (
-                        <div className="tab-content">
-                            <section className="courses-section">
-                                <div className="recent-list">
-                                    {/* Khóa học 1 */}
-                                        <div 
-                                            className="course-item"
-                                            onClick={() => navigate("/course-1")}
-                                            style={{ cursor: "pointer" }}
-                                        >
-                                            <div className="course-thumb">
-                                                <img src={ielts_1} alt="IELTS Academic Mastery" />
-                                            </div>
-                                            <div className="course-title">
-                                                IELTS Academic Mastery: Band 7.5 Intensive Program
-                                            </div>
-                                        </div>
+    children
+) : (
+    <div className="tab-content">
+        <section className="courses-section">
 
-                                </div>
-                            </section>
+            {loading ? (
+                <p>Loading courses...</p>
+            ) : courses.length === 0 ? (
+                <p>No courses found.</p>
+            ) : (
+                <div className="recent-list">
+
+                    {courses.map((course) => (
+                        <div
+                            key={course.id}
+                            className="course-item"
+                            onClick={() => navigate(`/course-manager/${course.id}`)}
+                            style={{ cursor: "pointer" }}
+                        >
+                            <div className="course-thumb">
+                                {course.thumbnail_url ? (
+                                    <img
+                                        src={course.thumbnail_url}
+                                        alt={course.title}
+                                    />
+                                ) : (
+                                    <img
+                                        src={ielts_1}
+                                        alt={course.title}
+                                    />
+                                )}
+                            </div>
+
+                            <div className="course-title">
+                                {course.title}
+                            </div>
                         </div>
-                    )}
+                    ))}
+
+                </div>
+            )}
+
+        </section>
+    </div>
+)}
                 </main>
 
             </div>

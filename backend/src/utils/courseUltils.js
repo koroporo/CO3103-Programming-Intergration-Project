@@ -129,17 +129,27 @@ function courseSlug(value, title) {
 
 function validateCourse(body) {
   validateBody(body);
+
   const title = requiredText(body.title, "title", 250);
+
   return {
     category_id: positiveId(body.category_id, "category_id"),
     title,
     slug: courseSlug(body.slug, title),
     description: requiredText(body.description, "description"),
-    prerequisite_text: optionalText(body.prerequisite_text, "prerequisite_text"),
-    thumbnail_url: resourceLocation(body.thumbnail_url, "thumbnail_url")
+    prerequisite_text: optionalText(
+      body.prerequisite_text,
+      "prerequisite_text"
+    ),
+    thumbnail_url: resourceLocation(
+      body.thumbnail_url,
+      "thumbnail_url"
+    ),
+
+    prerequisite_skills: body.prerequisite_skills || [],
+    expected_output_skills: body.expected_output_skills || []
   };
 }
-
 function validateChapter(body) {
   validateBody(body);
   return {

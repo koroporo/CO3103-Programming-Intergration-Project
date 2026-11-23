@@ -55,8 +55,8 @@ POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "learner@example.com",
-  "password": "SecurePass123"
+  "email": "ltrongphuc06@gmail.com",
+  "password": "phuc2006"
 }
 
 ### Login - Learner

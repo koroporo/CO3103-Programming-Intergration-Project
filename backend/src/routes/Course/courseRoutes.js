@@ -3,6 +3,12 @@ const router = express.Router();
 const pool = require("../../db"); // Adjust to your PostgreSQL connection file
 const courseController = require("../../controllers/Course/courseControllers");
 const courseCompletionController = require("../../controllers/Course/courseCompletionController");
+const {
+  authenticate,
+} = require("../../middleware/Authentication/authMiddleware");
+const {
+  authorizeRoles,
+} = require("../../middleware/Authentication/roleMiddleware");
 
 // Search courses
 router.get("/search", courseController.searchCourses);
@@ -67,13 +73,39 @@ router.get("/details/:id", async (req, res) => {
   }
 });
 
+// GET course to display in instructor studio
+router.get("/instructor", authenticate, async (req, res) => {
+    try {
+        const instructorId = req.user.id;
+
+        const result = await pool.query(
+            `
+            SELECT
+                id,
+                title,
+                thumbnail_url,
+                status
+            FROM courses
+            WHERE instructor_id = $1
+            ORDER BY created_at DESC
+            `,
+            [instructorId]
+        );
+
+        res.json(result.rows);
+    } catch (error) {
+        console.error("Error getting instructor courses:", error);
+        res.status(500).json({
+            message: "Failed to get instructor courses"
+        });
+    }
+});
+
 // POST course
-const {
-  authenticate,
-} = require("../../middleware/Authentication/authMiddleware");
-const {
-  authorizeRoles,
-} = require("../../middleware/Authentication/roleMiddleware");
+
+
+
+
 
 // app.js đã gắn tiền tố /course, nên /post ở đây là /course/post.
 router.post(
@@ -110,6 +142,7 @@ router.post(
 
 router.get(
   "/user/:user_id",
+  authenticate,
   authorizeRoles("user", "learner", "instructor", "admin"),
   courseController.getCoursesByUserId,
 );

@@ -130,6 +130,7 @@ async function findCourseByLessonId(id) {
 
 // POST: Create a course.
 async function createCourse(data, instructorId) {
+   console.log("CREATE COURSE DATA:", JSON.stringify(data, null, 2));
   const client = await pool.connect();
 
   try {
@@ -197,38 +198,35 @@ async function createCourse(data, instructorId) {
 
     const course = courseResult.rows[0];
 
+    // Arrays to store the inserted skills
+    const prerequisites = [];
+    const outputSkills = [];
+
     // =====================================================
     // 3. Insert prerequisite skills
     // =====================================================
 
-    if (
-      Array.isArray(data.prerequisite_skills)
-    ) {
-      for (
-        const item of data.prerequisite_skills
-      ) {
-        const skillResult =
-          await client.query(
-            `
-            SELECT id
-            FROM skills
-            WHERE LOWER(name) = LOWER($1)
-            `,
-            [item.skill]
-          );
+    if (Array.isArray(data.prerequisite_skills)) {
+      for (const item of data.prerequisite_skills) {
 
-        if (
-          skillResult.rows.length === 0
-        ) {
+        const skillResult = await client.query(
+          `
+          SELECT id
+          FROM skills
+          WHERE LOWER(name) = LOWER($1)
+          `,
+          [item.skill]
+        );
+
+        if (skillResult.rows.length === 0) {
           throw new Error(
             `Skill not found: ${item.skill}`
           );
         }
 
-        const skillId =
-          skillResult.rows[0].id;
+        const skillId = skillResult.rows[0].id;
 
-        await client.query(
+        const prerequisiteResult = await client.query(
           `
           INSERT INTO course_prerequisites (
             course_id,
@@ -236,12 +234,18 @@ async function createCourse(data, instructorId) {
             minimum_band
           )
           VALUES ($1, $2, $3)
+          RETURNING *
           `,
           [
             course.id,
             skillId,
             Number(item.band),
           ]
+        );
+
+        // Store inserted row
+        prerequisites.push(
+          prerequisiteResult.rows[0]
         );
       }
     }
@@ -250,35 +254,28 @@ async function createCourse(data, instructorId) {
     // 4. Insert expected output skills
     // =====================================================
 
-    if (
-      Array.isArray(
-        data.expected_output_skills
-      )
-    ) {
-      const outputSkills =
+    if (Array.isArray(data.expected_output_skills)) {
+
+      const outputSkillsData =
         data.expected_output_skills;
 
       const weight =
-        outputSkills.length > 0
-          ? 1 / outputSkills.length
+        outputSkillsData.length > 0
+          ? 1 / outputSkillsData.length
           : 0;
 
-      for (
-        const item of outputSkills
-      ) {
-        const skillResult =
-          await client.query(
-            `
-            SELECT id
-            FROM skills
-            WHERE LOWER(name) = LOWER($1)
-            `,
-            [item.skill]
-          );
+      for (const item of outputSkillsData) {
 
-        if (
-          skillResult.rows.length === 0
-        ) {
+        const skillResult = await client.query(
+          `
+          SELECT id
+          FROM skills
+          WHERE LOWER(name) = LOWER($1)
+          `,
+          [item.skill]
+        );
+
+        if (skillResult.rows.length === 0) {
           throw new Error(
             `Skill not found: ${item.skill}`
           );
@@ -287,30 +284,37 @@ async function createCourse(data, instructorId) {
         const skillId =
           skillResult.rows[0].id;
 
-        await client.query(
-          `
-          INSERT INTO course_skills (
-            course_id,
-            skill_id,
-            initial_band,
-            current_difficulty_rating,
-            weight,
-            updated_at
-          )
-          VALUES ($1, $2, $3, $4, $5, NOW())
-          `,
-          [
-            course.id,
-            skillId,
-            Number(item.band),
+        const outputSkillResult =
+          await client.query(
+            `
+            INSERT INTO course_skills (
+              course_id,
+              skill_id,
+              initial_band,
+              current_difficulty_rating,
+              weight,
+              updated_at
+            )
+            VALUES ($1, $2, $3, $4, $5, NOW())
+            RETURNING *
+            `,
+            [
+              course.id,
+              skillId,
+              Number(item.band),
 
-            // Initial internal difficulty.
-            // Can be calculated by the
-            // recommendation algorithm later.
-            0,
+              // Initial internal difficulty.
+              // Can be calculated by the
+              // recommendation algorithm later.
+              0,
 
-            weight,
-          ]
+              weight,
+            ]
+          );
+
+        // Store inserted row
+        outputSkills.push(
+          outputSkillResult.rows[0]
         );
       }
     }
@@ -321,7 +325,12 @@ async function createCourse(data, instructorId) {
 
     await client.query("COMMIT");
 
-    return course;
+    // Return course + its related skills
+    return {
+      ...course,
+      prerequisite_skills: prerequisites,
+      expected_output_skills: outputSkills,
+    };
 
   } catch (error) {
     await client.query("ROLLBACK");
@@ -332,7 +341,6 @@ async function createCourse(data, instructorId) {
     client.release();
   }
 }
-
 
 
 // POST: Create a chapter.

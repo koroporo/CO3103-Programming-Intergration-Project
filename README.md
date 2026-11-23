@@ -57,6 +57,17 @@ Get-Service *postgres* (check xem window postgresql có đang chạy không Stop
 Stop-Service postgresql-x64-18
 docker ps (nếu ra kết quả thì docker còn đang chạy)
 
+CREATE COURSE DATA: {
+  "category_id": "1",
+  "title": "demo 9",
+  "slug": "demo-9-d7f61e05-9ca0-47b9-9249-cde6ed81bdaf",
+  "description": "An intensive IELTS Academic course designed to help learners improve their IELTS performance.",
+  "prerequisite_text": "• Minimum English level: Intermediate (B1) or above\n• Recommended prior score: IELTS 5.5–6.0 or equivalent\n• A working microphone for speaking practice sessions\n• Commitment of 6–8 hours/week (class + homework)",
+  "thumbnail_url": null,
+  "prerequisite_skills": [],
+  "expected_output_skills": []
+}
+
 ```http
 POST http://localhost:3000/accounts/register
 Content-Type: application/json

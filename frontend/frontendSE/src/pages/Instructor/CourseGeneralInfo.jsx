@@ -1,25 +1,28 @@
 import { useState } from "react";
 import "./CourseGeneralInfo.css";
 import Header from "../../components/Homepage/Header";
+import { useNavigate } from "react-router-dom";
 
 function CourseGeneralInfo() {
+  const navigate = useNavigate();
+
   const [courseName, setCourseName] = useState(
-    "IELTS Academic Mastery: Band 7.5 Intensive Program"
+    "IELTS Academic Mastery: Band 7.5 Intensive Program",
   );
 
   const [description, setDescription] = useState(
-    "An intensive IELTS Academic course designed to help learners improve their IELTS performance."
+    "An intensive IELTS Academic course designed to help learners improve their IELTS performance.",
   );
 
   const [duration, setDuration] = useState(
-    "8 weeks (24 sessions, 90 min each)"
+    "8 weeks (24 sessions, 90 min each)",
   );
 
   const [prerequisites, setPrerequisites] = useState(
     `• Minimum English level: Intermediate (B1) or above
 • Recommended prior score: IELTS 5.5–6.0 or equivalent
 • A working microphone for speaking practice sessions
-• Commitment of 6–8 hours/week (class + homework)`
+• Commitment of 6–8 hours/week (class + homework)`,
   );
 
   const [tags, setTags] = useState(["IELTS Academic"]);
@@ -32,12 +35,7 @@ function CourseGeneralInfo() {
   const [expectedOutputSkills, setExpectedOutputSkills] = useState([]);
   const [newExpectedOutput, setNewExpectedOutput] = useState(null);
 
-  const skills = [
-    "Listening",
-    "Reading",
-    "Writing",
-    "Speaking",
-  ];
+  const skills = ["Listening", "Reading", "Writing", "Speaking"];
 
   const bands = [
     "1.0",
@@ -98,20 +96,12 @@ function CourseGeneralInfo() {
   };
 
   const handleSavePrerequisite = () => {
-    if (
-      !newPrerequisite.skill ||
-      !newPrerequisite.band
-    ) {
-      window.alert(
-        "Please select both a skill and a band."
-      );
+    if (!newPrerequisite.skill || !newPrerequisite.band) {
+      window.alert("Please select both a skill and a band.");
       return;
     }
 
-    setPrerequisiteSkills([
-      ...prerequisiteSkills,
-      newPrerequisite,
-    ]);
+    setPrerequisiteSkills([...prerequisiteSkills, newPrerequisite]);
 
     setNewPrerequisite(null);
   };
@@ -121,11 +111,7 @@ function CourseGeneralInfo() {
   };
 
   const handleDeleteSavedPrerequisite = (index) => {
-    setPrerequisiteSkills(
-      prerequisiteSkills.filter(
-        (_, i) => i !== index
-      )
-    );
+    setPrerequisiteSkills(prerequisiteSkills.filter((_, i) => i !== index));
   };
 
   // =========================================================
@@ -156,20 +142,12 @@ function CourseGeneralInfo() {
   };
 
   const handleSaveExpectedOutput = () => {
-    if (
-      !newExpectedOutput.skill ||
-      !newExpectedOutput.band
-    ) {
-      window.alert(
-        "Please select both a skill and a band."
-      );
+    if (!newExpectedOutput.skill || !newExpectedOutput.band) {
+      window.alert("Please select both a skill and a band.");
       return;
     }
 
-    setExpectedOutputSkills([
-      ...expectedOutputSkills,
-      newExpectedOutput,
-    ]);
+    setExpectedOutputSkills([...expectedOutputSkills, newExpectedOutput]);
 
     setNewExpectedOutput(null);
   };
@@ -179,11 +157,7 @@ function CourseGeneralInfo() {
   };
 
   const handleDeleteExpectedOutput = (index) => {
-    setExpectedOutputSkills(
-      expectedOutputSkills.filter(
-        (_, i) => i !== index
-      )
-    );
+    setExpectedOutputSkills(expectedOutputSkills.filter((_, i) => i !== index));
   };
 
   // =========================================================
@@ -211,61 +185,34 @@ function CourseGeneralInfo() {
         prerequisite_skills: prerequisiteSkills,
 
         // Goes to course_skills
-        expected_output_skills:
-          expectedOutputSkills,
+        expected_output_skills: expectedOutputSkills,
       };
 
-      console.log(
-        "Sending course data:",
-        courseData
-      );
+      console.log("Sending course data:", courseData);
 
-      const response = await fetch(
-        "http://localhost:3000/courses",
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-
-            ...(token
-              ? {
-                  Authorization: `Bearer ${token}`,
-                }
-              : {}),
-          },
-
-          body: JSON.stringify(courseData),
-        }
-      );
+      const response = await fetch("http://localhost:3000/courses/post", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(courseData),
+      });
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          result.message ||
-            "Failed to create course."
-        );
+        throw new Error(result.message || "Failed to create course.");
       }
 
-      console.log(
-        "Course created:",
-        result
-      );
+      console.log("Course created:", result);
 
-      window.alert(
-        "Course created successfully!"
-      );
+      window.alert("Course created successfully!");
+      navigate("/instructor-studio");
     } catch (error) {
-      console.error(
-        "Create course error:",
-        error
-      );
+      console.error("Create course error:", error);
 
-      window.alert(
-        error.message ||
-          "Failed to create course."
-      );
+      window.alert(error.message || "Failed to create course.");
     }
   };
 
@@ -274,17 +221,11 @@ function CourseGeneralInfo() {
       <Header />
 
       <main className="course-general-container">
-
         <div className="page-header">
           <div>
-            <h1>
-              Course General Information
-            </h1>
+            <h1>Course General Information</h1>
 
-            <p>
-              Provide the basic information
-              about your course.
-            </p>
+            <p>Provide the basic information about your course.</p>
           </div>
         </div>
 
@@ -298,9 +239,7 @@ function CourseGeneralInfo() {
           <input
             type="text"
             value={courseName}
-            onChange={(e) =>
-              setCourseName(e.target.value)
-            }
+            onChange={(e) => setCourseName(e.target.value)}
             placeholder="Enter course name"
           />
         </div>
@@ -313,13 +252,9 @@ function CourseGeneralInfo() {
           <label>Course Cover</label>
 
           <div className="cover-box">
-            <div className="cover-placeholder">
-              Course Cover
-            </div>
+            <div className="cover-placeholder">Course Cover</div>
 
-            <button type="button">
-              Upload Cover
-            </button>
+            <button type="button">Upload Cover</button>
           </div>
         </div>
 
@@ -331,18 +266,12 @@ function CourseGeneralInfo() {
           <label>Instructor</label>
 
           <div className="instructor-box">
-            <div className="instructor-avatar">
-              I
-            </div>
+            <div className="instructor-avatar">I</div>
 
             <div>
-              <div className="instructor-name">
-                Current Instructor
-              </div>
+              <div className="instructor-name">Current Instructor</div>
 
-              <div className="instructor-role">
-                Instructor
-              </div>
+              <div className="instructor-role">Instructor</div>
             </div>
           </div>
         </div>
@@ -352,15 +281,11 @@ function CourseGeneralInfo() {
         {/* ================================================= */}
 
         <div className="form-section">
-          <label>
-            Course Description
-          </label>
+          <label>Course Description</label>
 
           <textarea
             value={description}
-            onChange={(e) =>
-              setDescription(e.target.value)
-            }
+            onChange={(e) => setDescription(e.target.value)}
             rows={5}
             placeholder="Describe your course"
           />
@@ -376,9 +301,7 @@ function CourseGeneralInfo() {
           <input
             type="text"
             value={duration}
-            onChange={(e) =>
-              setDuration(e.target.value)
-            }
+            onChange={(e) => setDuration(e.target.value)}
             placeholder="Example: 8 weeks"
           />
         </div>
@@ -388,24 +311,14 @@ function CourseGeneralInfo() {
         {/* ================================================= */}
 
         <div className="form-section">
-          <label>
-            Category / Tags
-          </label>
+          <label>Category / Tags</label>
 
           <div className="tag-list">
             {tags.map((tag, index) => (
-              <div
-                className="tag"
-                key={index}
-              >
+              <div className="tag" key={index}>
                 <span>{tag}</span>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleDeleteTag(index)
-                  }
-                >
+                <button type="button" onClick={() => handleDeleteTag(index)}>
                   ×
                 </button>
               </div>
@@ -426,17 +339,11 @@ function CourseGeneralInfo() {
         {/* ================================================= */}
 
         <div className="form-section">
-          <label>
-            Prerequisites
-          </label>
+          <label>Prerequisites</label>
 
           <textarea
             value={prerequisites}
-            onChange={(e) =>
-              setPrerequisites(
-                e.target.value
-              )
-            }
+            onChange={(e) => setPrerequisites(e.target.value)}
             rows={6}
             placeholder="Describe the requirements for learners"
           />
@@ -447,91 +354,55 @@ function CourseGeneralInfo() {
         {/* ================================================= */}
 
         <div className="form-section">
-          <label>
-            Prerequisite Skills
-          </label>
+          <label>Prerequisite Skills</label>
 
           <p className="section-description">
-            Skills and minimum IELTS band
-            required before taking this course.
+            Skills and minimum IELTS band required before taking this course.
           </p>
 
           <div className="skill-list">
-            {prerequisiteSkills.map(
-              (item, index) => (
-                <div
-                  className="skill-row"
-                  key={index}
-                >
-                  <div>
-                    <span className="skill-name">
-                      {item.skill}
-                    </span>
+            {prerequisiteSkills.map((item, index) => (
+              <div className="skill-row" key={index}>
+                <div>
+                  <span className="skill-name">{item.skill}</span>
 
-                    <span className="skill-band">
-                      Minimum Band{" "}
-                      {item.band}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="delete-button"
-                    onClick={() =>
-                      handleDeleteSavedPrerequisite(
-                        index
-                      )
-                    }
-                  >
-                    Delete
-                  </button>
+                  <span className="skill-band">Minimum Band {item.band}</span>
                 </div>
-              )
-            )}
+
+                <button
+                  type="button"
+                  className="delete-button"
+                  onClick={() => handleDeleteSavedPrerequisite(index)}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
           </div>
 
           {newPrerequisite ? (
             <div className="skill-editor">
-
               <select
-                value={
-                  newPrerequisite.skill
-                }
-                onChange={
-                  handlePrerequisiteSkillChange
-                }
+                value={newPrerequisite.skill}
+                onChange={handlePrerequisiteSkillChange}
               >
-                <option value="">
-                  Select skill
-                </option>
+                <option value="">Select skill</option>
 
                 {skills.map((skill) => (
-                  <option
-                    key={skill}
-                    value={skill}
-                  >
+                  <option key={skill} value={skill}>
                     {skill}
                   </option>
                 ))}
               </select>
 
               <select
-                value={
-                  newPrerequisite.band
-                }
-                onChange={
-                  handlePrerequisiteBandChange
-                }
+                value={newPrerequisite.band}
+                onChange={handlePrerequisiteBandChange}
               >
-                <option value="">
-                  Select minimum band
-                </option>
+                <option value="">Select minimum band</option>
 
                 {bands.map((band) => (
-                  <option
-                    key={band}
-                    value={band}
-                  >
+                  <option key={band} value={band}>
                     {band}
                   </option>
                 ))}
@@ -540,9 +411,7 @@ function CourseGeneralInfo() {
               <button
                 type="button"
                 className="save-button"
-                onClick={
-                  handleSavePrerequisite
-                }
+                onClick={handleSavePrerequisite}
               >
                 Save
               </button>
@@ -550,9 +419,7 @@ function CourseGeneralInfo() {
               <button
                 type="button"
                 className="cancel-button"
-                onClick={
-                  handleCancelPrerequisite
-                }
+                onClick={handleCancelPrerequisite}
               >
                 Cancel
               </button>
@@ -561,9 +428,7 @@ function CourseGeneralInfo() {
             <button
               type="button"
               className="add-skill-button"
-              onClick={
-                handleAddPrerequisite
-              }
+              onClick={handleAddPrerequisite}
             >
               + Add Prerequisite Skill
             </button>
@@ -575,92 +440,56 @@ function CourseGeneralInfo() {
         {/* ================================================= */}
 
         <div className="form-section">
-          <label>
-            Expected Output
-          </label>
+          <label>Expected Output</label>
 
           <p className="section-description">
-            Skills and target IELTS band
-            learners are expected to achieve
-            after completing this course.
+            Skills and target IELTS band learners are expected to achieve after
+            completing this course.
           </p>
 
           <div className="skill-list">
-            {expectedOutputSkills.map(
-              (item, index) => (
-                <div
-                  className="skill-row"
-                  key={index}
-                >
-                  <div>
-                    <span className="skill-name">
-                      {item.skill}
-                    </span>
+            {expectedOutputSkills.map((item, index) => (
+              <div className="skill-row" key={index}>
+                <div>
+                  <span className="skill-name">{item.skill}</span>
 
-                    <span className="skill-band">
-                      Target Band{" "}
-                      {item.band}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="delete-button"
-                    onClick={() =>
-                      handleDeleteExpectedOutput(
-                        index
-                      )
-                    }
-                  >
-                    Delete
-                  </button>
+                  <span className="skill-band">Target Band {item.band}</span>
                 </div>
-              )
-            )}
+
+                <button
+                  type="button"
+                  className="delete-button"
+                  onClick={() => handleDeleteExpectedOutput(index)}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
           </div>
 
           {newExpectedOutput ? (
             <div className="skill-editor">
-
               <select
-                value={
-                  newExpectedOutput.skill
-                }
-                onChange={
-                  handleExpectedOutputSkillChange
-                }
+                value={newExpectedOutput.skill}
+                onChange={handleExpectedOutputSkillChange}
               >
-                <option value="">
-                  Select skill
-                </option>
+                <option value="">Select skill</option>
 
                 {skills.map((skill) => (
-                  <option
-                    key={skill}
-                    value={skill}
-                  >
+                  <option key={skill} value={skill}>
                     {skill}
                   </option>
                 ))}
               </select>
 
               <select
-                value={
-                  newExpectedOutput.band
-                }
-                onChange={
-                  handleExpectedOutputBandChange
-                }
+                value={newExpectedOutput.band}
+                onChange={handleExpectedOutputBandChange}
               >
-                <option value="">
-                  Select target band
-                </option>
+                <option value="">Select target band</option>
 
                 {bands.map((band) => (
-                  <option
-                    key={band}
-                    value={band}
-                  >
+                  <option key={band} value={band}>
                     {band}
                   </option>
                 ))}
@@ -669,9 +498,7 @@ function CourseGeneralInfo() {
               <button
                 type="button"
                 className="save-button"
-                onClick={
-                  handleSaveExpectedOutput
-                }
+                onClick={handleSaveExpectedOutput}
               >
                 Save
               </button>
@@ -679,9 +506,7 @@ function CourseGeneralInfo() {
               <button
                 type="button"
                 className="cancel-button"
-                onClick={
-                  handleCancelExpectedOutput
-                }
+                onClick={handleCancelExpectedOutput}
               >
                 Cancel
               </button>
@@ -690,9 +515,7 @@ function CourseGeneralInfo() {
             <button
               type="button"
               className="add-skill-button"
-              onClick={
-                handleAddExpectedOutput
-              }
+              onClick={handleAddExpectedOutput}
             >
               + Add Expected Output
             </button>
@@ -704,22 +527,14 @@ function CourseGeneralInfo() {
         {/* ================================================= */}
 
         <div className="form-actions">
-          <button
-            type="button"
-            className="cancel-main-button"
-          >
+          <button type="button" className="cancel-main-button">
             Cancel
           </button>
 
-          <button
-            type="button"
-            className="done-button"
-            onClick={handleDone}
-          >
+          <button type="button" className="done-button" onClick={handleDone}>
             Done
           </button>
         </div>
-
       </main>
     </div>
   );
