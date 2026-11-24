@@ -5,37 +5,26 @@ import Comments from "./Comments";
 import VideoLayout from "./VideoLayout";
 import SlideLayout from "./SlideLayout";
 import ExercisesLayout from "./ExercisesLayout";
-import WritingAssignment from "../../components/Lesson/WritingAssignment";
 import "./Lesson.css";
 
 // Your backend serves lesson assets from localhost:3000.
 function getAssetUrl(url) {
   if (!url) return "";
 
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return url;
+  const normalizedUrl = url.replace(/\\/g, "/");
+
+  if (
+    normalizedUrl.startsWith("http://") ||
+    normalizedUrl.startsWith("https://")
+  ) {
+    return normalizedUrl;
   }
 
-  return `http://localhost:3000${url.startsWith("/") ? "" : "/"}${url}`;
+  return `http://localhost:3000${
+    normalizedUrl.startsWith("/") ? "" : "/"
+  }${normalizedUrl}`;
 }
-async function submitWritingAssignment(payload) {
-  const response = await fetch("http://localhost:3000/assessment/submit", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    credentials: "include",
-    body: JSON.stringify(payload),
-  });
 
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.message || "Failed to submit writing assignment.");
-  }
-
-  return result.data;
-}
 export default function Lesson() {
   const { courseId, lessonId } = useParams();
 
@@ -86,7 +75,7 @@ export default function Lesson() {
     return () => {
       cancelled = true;
     };
-  }, [lessonId]);
+  }, [courseId, lessonId]);
 
   const course =
     courses.find((c) => String(c.id) === courseId) ||
@@ -94,13 +83,12 @@ export default function Lesson() {
       ? featuredCourse
       : null);
 
-  // Find resources by their type instead of relying on static lesson data.
+  // Resources from the lesson_materials table.
   const materials = lesson?.materials || [];
 
-  const notes = materials.find((material) => material.material_type === "text");
-
-  const slides = materials.find(
-    (material) => material.material_type === "slides",
+  const slideMaterials = materials.filter(
+    (material) =>
+      material.material_type === "slides" || material.material_type === "file",
   );
 
   const quiz = materials.find((material) => material.material_type === "file");
@@ -119,6 +107,7 @@ export default function Lesson() {
         <a className="lesson-page__back" href={`/courses/${courseId}`}>
           <span aria-hidden="true">←</span> Back to course
         </a>
+
         <p>{error || "Lesson not found."}</p>
       </div>
     );
@@ -138,6 +127,7 @@ export default function Lesson() {
             <span className="lesson-page__avatar">
               {course.instructor?.charAt(0) || "T"}
             </span>
+
             <span>Instructor: {course.instructor}</span>
           </div>
         )}
@@ -164,13 +154,6 @@ export default function Lesson() {
         >
           Exercises
         </button>
-
-        <button
-          onClick={() => setActiveTab("writing")}
-          className={activeTab === "writing" ? "active" : ""}
-        >
-          Writing
-        </button>
       </nav>
 
       <div className="lesson-content-area">
@@ -185,21 +168,35 @@ export default function Lesson() {
               <p>No video is available for this lesson.</p>
             )}
 
-            {notes?.text_content && (
+            {lesson.lesson_content && (
               <section>
-                <h2>Lesson Notes</h2>
-                <p>{notes.text_content}</p>
+                <h2>Lesson Content</h2>
+
+                <div className="lesson-content-text">
+                  {lesson.lesson_content}
+                </div>
               </section>
             )}
           </>
         )}
 
-        {activeTab === "slide" &&
-          (slides?.resource_url ? (
-            <SlideLayout slide={getAssetUrl(slides.resource_url)} />
-          ) : (
-            <p>No slides are available for this lesson.</p>
-          ))}
+        {activeTab === "slide" && (
+          <div className="lesson-materials">
+            {slideMaterials.length > 0 ? (
+              slideMaterials.map((material) => (
+                <div key={material.id} className="lesson-material">
+                  <h3>{material.title}</h3>
+
+                  {material.resource_url && (
+                    <SlideLayout slide={getAssetUrl(material.resource_url)} />
+                  )}
+                </div>
+              ))
+            ) : (
+              <p>No materials are available for this lesson.</p>
+            )}
+          </div>
+        )}
 
         {activeTab === "exercise" &&
           (quiz?.resource_url ? (
@@ -207,26 +204,11 @@ export default function Lesson() {
           ) : (
             <p>No exercise resource is available for this lesson.</p>
           ))}
-
-        {activeTab === "writing" && (
-          <div className="lesson-writing-assignments">
-            {lesson.writingAssignments?.length ? (
-              lesson.writingAssignments.map((assignment) => (
-                <WritingAssignment
-                  key={`${assignment.assessment_id}-${assignment.question_id}`}
-                  assessment={assignment}
-                  onSubmit={submitWritingAssignment}
-                />
-              ))
-            ) : (
-              <p>No writing assignments are available for this lesson.</p>
-            )}
-          </div>
-        )}
       </div>
 
       <section className="lesson-comments-section" aria-label="Lesson comments">
         <h2>Comments</h2>
+
         <Comments comments={[]} />
       </section>
     </div>

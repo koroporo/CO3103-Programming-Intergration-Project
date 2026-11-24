@@ -149,10 +149,22 @@ async function createChapter(body, user) {
 
 async function createLesson(body, user) {
   const data = validateLesson(body);
-  const course = await courseModel.findCourseByChapterId(data.chapter_id);
+
+  const course =
+    await courseModel.findCourseByChapterId(data.chapter_id);
+
   assertCourseOwner(course, user);
 
-  const createdLesson = await courseModel.createLesson(data);
+  const lessonData = {
+    chapter_id: data.chapter_id,
+    title: data.title,
+    is_required: true,
+    required_watch_percentage: 80,
+  };
+
+  const createdLesson =
+    await courseModel.createLesson(lessonData);
+
   return createdLesson;
 }
 

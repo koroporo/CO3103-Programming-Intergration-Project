@@ -182,14 +182,17 @@ function watchPercentage(value) {
 }
 
 function validateLesson(body) {
-  validateBody(body);
+  if (!body.chapter_id) {
+    throw new Error("chapter_id is required");
+  }
+
+  if (!body.title || !body.title.trim()) {
+    throw new Error("Lesson title is required");
+  }
 
   return {
-    chapter_id: positiveId(body.chapter_id, "chapter_id"),
-    title: requiredText(body.title, "title", 250),
-    position: positiveInteger(body.position, "position"),
-    is_required: booleanValue(body.is_required, "is_required", true),
-    required_watch_percentage: watchPercentage(body.required_watch_percentage)
+    chapter_id: Number(body.chapter_id),
+    title: body.title.trim(),
   };
 }
 

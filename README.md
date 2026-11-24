@@ -32,7 +32,7 @@ npx node-pg-migrate down --migrations-dir .\database\seed (xóa hết những da
 ## IMPORTANT!!!!
 ### CHẠY CÁC LỆNH LIÊN QUAN TỚI MIGRATION DATABASE
 chạy ở folder root
-Get-Content database/migrations/20261015_add_target_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261124_add_lesson_content.sql | docker compose exec -T postgres psql -U postgres -d english_platform
                                 |
                                 |
                                 tên file cần chạy, chỗ này thì type ra hết những file nằm trong database/migrations luôn

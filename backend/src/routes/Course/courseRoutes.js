@@ -10,12 +10,18 @@ const {
   authorizeRoles,
 } = require("../../middleware/Authentication/roleMiddleware");
 
+const multer = require("multer");
+const upload = multer({
+  dest:"uploads/materials/"
+})
+
 // Search courses
 router.get("/search", courseController.searchCourses);
 
 // Load all courses to display all homepage
 router.get("/", async (req, res) => {
   console.log("GET /courses route hit");
+
   try {
     const result = await pool.query(`
       SELECT
@@ -23,6 +29,7 @@ router.get("/", async (req, res) => {
         u.full_name AS instructor
       FROM courses c
       JOIN accounts u ON c.instructor_id = u.id
+      WHERE c.status = 'published'
       ORDER BY c.created_at DESC;
     `);
 
@@ -32,6 +39,21 @@ router.get("/", async (req, res) => {
     res.status(500).json({ message: "Failed to fetch courses" });
   }
 });
+
+//publish course
+router.patch(
+  "/:courseId/publish",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.publishCourse
+);
+//publich lesson
+router.patch(
+  "/lesson/:lessonId/publish",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.publishLesson
+);
 
 // GET one course: GET /api/courses/details/:id
 router.get("/details/:id", async (req, res) => {
@@ -108,11 +130,28 @@ router.get("/instructor", authenticate, async (req, res) => {
 
 
 // app.js đã gắn tiền tố /course, nên /post ở đây là /course/post.
+//post course
 router.post(
   "/post",
   authenticate,
   authorizeRoles("instructor"),
   courseController.createCourse,
+);
+
+//post video
+router.post(
+  "/lesson/:lessonId/video",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.createLessonVideo,
+);
+//post material
+router.post(
+  "/lesson/:lessonId/material",
+  authenticate,
+  authorizeRoles("instructor"),
+  upload.single("material"),
+  courseController.createLessonMaterial,
 );
 
 router.post(

@@ -4,6 +4,7 @@ const pool = require("./db");
 const cors = require("cors");
 const path = require("path");
 const cookieParser = require("cookie-parser");
+const fs = require("fs");
 
 
 const app = express();
@@ -21,6 +22,24 @@ app.use(
   "/lesson-assets",
   express.static(path.join(__dirname, "..", "lesson-assets"))
 );
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "..", "uploads"))
+);
+
+const filePath = path.join(
+  __dirname,
+  "uploads",
+  "materials",
+  "165d2d173997707430cedfc0e814738d"
+);
+
+console.log("File path:", filePath);
+console.log("File exists:", fs.existsSync(filePath));
+console.log(
+  path.join(__dirname, "uploads", "materials")
+);
+
 
 // DEBUG
 app.get("/accounts", async (req, res) => {

@@ -1,9 +1,16 @@
 @baseUrl = http://localhost:3000
-@token = REPLACE_WITH_ACTIVE_LEARNER_TOKEN
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU1MjEzNjYsImV4cCI6MTc5NTUyMjI2Nn0.EPRJa6d2lev_ftYlO-C2SC7SK-Hp-_wroKha_v4uMU8
 # Course và lesson phải published; lesson thuộc đúng course.
 @courseId = 20
 @lessonId = 40
+### Login - Learner
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
 
+{
+  "email": "instructor@example.com",
+  "password": "I_Love_Teaching"
+}
 ### 1. Đăng ký (201 mới; 200 nếu đã có hoặc kích hoạt lại)
 # @name enroll
 POST {{baseUrl}}/enrollment/post

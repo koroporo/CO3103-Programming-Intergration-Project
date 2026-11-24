@@ -1,22 +1,33 @@
 @baseUrl = http://localhost:3000/courses
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU0NDYyODksImV4cCI6MTc5NTQ0NzE4OX0.J26gSpktlPNrsIYH04PpNf3w4XUsL-oM4M-KXP2npYE
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU1MzAyNjgsImV4cCI6MTc5NTUzMTE2OH0.xgeh2ctv3-ebL0gnmihtIFqeVvvQ5rFaNLYMXq8ZU70
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "I_Love_Teaching"
+}
+### Login - Learner
+POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
 {
   "email": "ltrongphuc06@gmail.com",
   "password": "phuc2006"
 }
-
+#### TEST
+GET {{baseUrl}}/20/lesson/25/content
+Authorization: Bearer {{token}}
 ### 1. Get course details — course ID 6
 GET {{baseUrl}}/get/20
 Authorization: Bearer {{token}}
 
 ### 2. Get chapter details — replace with a real chapter ID
-GET {{baseUrl}}/chapter/get/2
+GET {{baseUrl}}/chapter/get/15
 Authorization: Bearer {{token}}
 
 ### Get chapters belonging to course 11
-GET {{baseUrl}}/6/chapters
+GET {{baseUrl}}/20/chapters
 Authorization: Bearer {{token}}
 
 ### 3. Get lessons in a chapter — replace with a real chapter ID
@@ -24,7 +35,7 @@ GET {{baseUrl}}/chapter/15/lessons
 Authorization: Bearer {{token}}
 
 ### 4. Get lesson details — replace with a real lesson ID
-GET {{baseUrl}}/lesson/get/LESSON_ID
+GET {{baseUrl}}/lesson/get/22
 Authorization: Bearer {{token}}
 
 ### 5. Get materials for a lesson — replace with a real lesson ID

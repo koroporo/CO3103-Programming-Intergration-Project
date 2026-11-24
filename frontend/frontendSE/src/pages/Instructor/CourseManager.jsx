@@ -35,33 +35,33 @@ export default function CourseManager() {
    * GET COURSE
    * --------------------------------------------------
    */
-  useEffect(() => {
-    const fetchCourse = async () => {
-      try {
-        setLoadingCourse(true);
+ const fetchCourse = async () => {
+  try {
+    setLoadingCourse(true);
 
-        const response = await fetch(`${BASE_URL}/courses/get/${courseId}`, {
-          credentials: "include",
-        });
+    const response = await fetch(`${BASE_URL}/courses/get/${courseId}`, {
+      credentials: "include",
+    });
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch course");
-        }
-
-        const data = await response.json();
-        setCourse(data);
-      } catch (error) {
-        console.error(error);
-        setError("Failed to load course.");
-      } finally {
-        setLoadingCourse(false);
-      }
-    };
-
-    if (courseId) {
-      fetchCourse();
+    if (!response.ok) {
+      throw new Error("Failed to fetch course");
     }
-  }, [courseId]);
+
+    const data = await response.json();
+    setCourse(data);
+  } catch (error) {
+    console.error(error);
+    setError("Failed to load course.");
+  } finally {
+    setLoadingCourse(false);
+  }
+};
+
+useEffect(() => {
+  if (courseId) {
+    fetchCourse();
+  }
+}, [courseId]);
 
   /*
    * --------------------------------------------------
@@ -417,6 +417,7 @@ export default function CourseManager() {
             chapterPosition={chapterPosition}
             setChapterPosition={setChapterPosition}
             handleAddChapter={handleAddChapter}
+            fetchChaptersAndLessons={fetchChaptersAndLessons}
           />
         )}
 

@@ -1,7 +1,6 @@
 @baseUrl = http://localhost:3000
 # Thay bằng token hợp lệ từ phần đăng nhập; account phải active và có role instructor.
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU0NDYyNDAsImV4cCI6MTc5NTQ0NzE0MH0.xl6mPZusMpy-WAqj_ZBTvBINLtPA5l2Yv-IXRNI8OAY
-### Login - Learner
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU1MjE0MjMsImV4cCI6MTc5NTUyMjMyM30.rNWJ65H1z8vKCb_Pm9y5rQMKw7SFB6KCtLD6M7LfUi4
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 

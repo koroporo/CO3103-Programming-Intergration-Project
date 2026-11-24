@@ -357,12 +357,28 @@ async function createChapter(data) {
   return result.rows[0];
 }
 
+// helper function for creating new lesson
+async function getNextLessonPosition(chapterId) {
+  const sql = `
+    SELECT COALESCE(MAX(position), 0) + 1 AS next_position
+    FROM lessons
+    WHERE chapter_id = $1
+  `;
+
+  const result = await pool.query(sql, [chapterId]);
+
+  return result.rows[0].next_position;
+}
+
 // POST: Create a lesson.
 async function createLesson(data) {
+  const position = await getNextLessonPosition(data.chapter_id);
+
   const sql = `
     INSERT INTO lessons (
       chapter_id,
       title,
+      lesson_content,
       position,
       is_required,
       required_watch_percentage,
@@ -370,19 +386,21 @@ async function createLesson(data) {
       created_at,
       updated_at
     )
-    VALUES ($1, $2, $3, $4, $5, 'draft', NOW(), NOW())
+    VALUES ($1, $2, $3, $4, $5, $6, 'draft', NOW(), NOW())
     RETURNING *
   `;
 
   const values = [
     data.chapter_id,
     data.title,
-    data.position,
+    data.lesson_content,
+    position,
     data.is_required,
     data.required_watch_percentage,
   ];
 
   const result = await pool.query(sql, values);
+
   return result.rows[0];
 }
 

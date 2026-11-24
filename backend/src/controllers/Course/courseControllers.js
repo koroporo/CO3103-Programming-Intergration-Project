@@ -197,6 +197,251 @@ async function getLessonContent(req, res) {
   }
 }
 
+// PUBLISH
+// PUBLISH COURSE
+async function publishCourse(req, res) {
+  try {
+    const courseId = req.params.courseId;
+    const instructorId = req.user.id;
+
+    const result = await pool.query(
+      `
+      UPDATE courses
+      SET status = 'published',
+          updated_at = NOW()
+      WHERE id = $1
+        AND instructor_id = $2
+        AND status = 'draft'
+      RETURNING *
+      `,
+      [courseId, instructorId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Course not found or cannot be published",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Course published successfully",
+      data: result.rows[0],
+    });
+
+  } catch (error) {
+    console.error("Publish course error:", error);
+
+    return res.status(500).json({
+      message: "Failed to publish course",
+    });
+  }
+}
+
+// PUBLISH LESSON
+async function publishLesson(req, res) {
+  try {
+    const lessonId = req.params.lessonId;
+
+    const result = await pool.query(
+      `
+      UPDATE lessons
+      SET status = 'published',
+          updated_at = NOW()
+      WHERE id = $1
+        AND status = 'draft'
+      RETURNING *
+      `,
+      [lessonId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Lesson not found or cannot be published",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Lesson published successfully",
+      data: result.rows[0],
+    });
+
+  } catch (error) {
+    console.error("Publish lesson error:", error);
+
+    return res.status(500).json({
+      message: "Failed to publish lesson",
+    });
+  }
+}
+
+// POST MATERIAL AND VIDEO
+// POST: Add video to a lesson
+async function createLessonVideo(req, res) {
+  try {
+    const lessonId = req.params.lessonId;
+
+    const {
+      video_url,
+      duration_seconds,
+    } = req.body;
+
+    if (!video_url || !video_url.trim()) {
+      return res.status(400).json({
+        message: "Video URL is required",
+      });
+    }
+
+    if (!duration_seconds || duration_seconds <= 0) {
+      return res.status(400).json({
+        message: "Video duration must be greater than 0",
+      });
+    }
+
+    // Check lesson exists
+    const lessonResult = await pool.query(
+      `
+      SELECT id
+      FROM lessons
+      WHERE id = $1
+      `,
+      [lessonId],
+    );
+
+    if (lessonResult.rows.length === 0) {
+      return res.status(404).json({
+        message: "Lesson not found",
+      });
+    }
+
+    // Check if lesson already has a video
+    const existingVideo = await pool.query(
+      `
+      SELECT id
+      FROM videos
+      WHERE lesson_id = $1
+      `,
+      [lessonId],
+    );
+
+    if (existingVideo.rows.length > 0) {
+      return res.status(409).json({
+        message: "This lesson already has a video",
+      });
+    }
+
+    const result = await pool.query(
+      `
+      INSERT INTO videos (
+        lesson_id,
+        video_url,
+        duration_seconds,
+        created_at
+      )
+      VALUES ($1, $2, $3, NOW())
+      RETURNING *
+      `,
+      [
+        lessonId,
+        video_url.trim(),
+        duration_seconds,
+      ],
+    );
+
+    return res.status(201).json({
+      message: "Lesson video created successfully",
+      data: result.rows[0],
+    });
+
+  } catch (error) {
+    console.error("Create lesson video error:", error);
+
+    return res.status(500).json({
+      message: "Failed to create lesson video",
+    });
+  }
+}
+
+// Post material files
+// POST: Add material to a lesson
+async function createLessonMaterial(req, res) {
+  try {
+    const lessonId = req.params.lessonId;
+
+    if (!req.file) {
+      return res.status(400).json({
+        message: "Material file is required",
+      });
+    }
+
+    const title = req.body.title || req.file.originalname;
+
+    // Check lesson exists
+    const lessonResult = await pool.query(
+      `
+      SELECT id
+      FROM lessons
+      WHERE id = $1
+      `,
+      [lessonId],
+    );
+
+    if (lessonResult.rows.length === 0) {
+      return res.status(404).json({
+        message: "Lesson not found",
+      });
+    }
+
+    // Get next material position
+    const positionResult = await pool.query(
+      `
+      SELECT COALESCE(MAX(position), 0) + 1 AS position
+      FROM lesson_materials
+      WHERE lesson_id = $1
+      `,
+      [lessonId],
+    );
+
+    const position = positionResult.rows[0].position;
+
+    const result = await pool.query(
+      `
+      INSERT INTO lesson_materials (
+        lesson_id,
+        title,
+        material_type,
+        resource_url,
+        mime_type,
+        is_required,
+        position
+      )
+      VALUES ($1, $2, 'file', $3, $4, $5, $6)
+      RETURNING *
+      `,
+      [
+        lessonId,
+        title,
+        req.file.path,
+        req.file.mimetype,
+        true,
+        position,
+      ],
+    );
+
+    return res.status(201).json({
+      message: "Lesson material created successfully",
+      data: result.rows[0],
+    });
+
+  } catch (error) {
+    console.error("Create lesson material error:", error);
+
+    return res.status(500).json({
+      message: "Failed to create lesson material",
+    });
+  }
+}
+
+
 module.exports = {
   getCourse,
   getCoursesByUserId,
@@ -213,4 +458,8 @@ module.exports = {
   createLesson,
   createMaterial,
   getLessonContent,
+  publishCourse,
+  publishLesson,
+  createLessonVideo,
+  createLessonMaterial
 };
