@@ -13,7 +13,9 @@ npm install
 npm start
 ```
 
-## Setup database
+## Stop postgres database
+Stop-Service postgresql-x64-18
+
 
 ## setup database (phải ở folder CO3101-Programming-Intergration-Project nha)
 Chạy ở folder gốc của project:

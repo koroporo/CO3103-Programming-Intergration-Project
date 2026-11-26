@@ -91,7 +91,7 @@ export default function Lesson() {
       material.material_type === "slides" || material.material_type === "file",
   );
 
-  const quiz = materials.find((material) => material.material_type === "file");
+  const quiz = materials.find((material) => material.material_type === "quiz"); // <-- "quiz" was changed from "file"
 
   if (loading) {
     return (

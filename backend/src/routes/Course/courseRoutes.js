@@ -11,9 +11,24 @@ const {
 } = require("../../middleware/Authentication/roleMiddleware");
 
 const multer = require("multer");
+const path = require("path");
+const crypto = require("crypto");
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, "..", "..", "..", "uploads", "materials"));
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase(); // ".pdf"
+    const name = crypto.randomBytes(16).toString("hex");
+    cb(null, name + ext); // e.g. 165d2d17...f.pdf
+  },
+});
+
 const upload = multer({
-  dest:"uploads/materials/"
-})
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
+});
 
 // Search courses
 router.get("/search", courseController.searchCourses);

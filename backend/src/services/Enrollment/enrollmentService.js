@@ -6,12 +6,21 @@ const {
   validateList,
 } = require("../../utils/enrollmentUltils");
 
-async function getActiveLearner(client, learnerId) {
-  const learner = await enrollmentModel.lockLearner(client, learnerId);
-  if (!learner || learner.status !== "active" || learner.role !== "learner") {
-    throw createError(403, "An active learner account is required");
+async function getActiveEnrollmentUser(client, userId) {
+  const user = await enrollmentModel.lockLearner(client, userId);
+
+  if (
+    !user ||
+    user.status !== "active" ||
+    !["learner", "instructor"].includes(user.role)
+  ) {
+    throw createError(
+      403,
+      "An active learner or instructor account is required"
+    );
   }
-  return learner;
+
+  return user;
 }
 
 async function enroll(body, user) {
@@ -20,7 +29,7 @@ async function enroll(body, user) {
 
   // các câu SQL trong hàm bên dưới dùng chung một connection (client)
   return enrollmentModel.withTransaction(async (client) => {
-    const learner = await getActiveLearner(client, user.id);
+    const learner = await getActiveEnrollmentUser(client, user.id);
 
     // 1. nếu đang học hoặc đã hoàn thành, trả lại audit log hiện có
     const existing = await enrollmentModel.findByCourse(

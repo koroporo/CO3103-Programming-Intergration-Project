@@ -420,7 +420,7 @@ async function createLessonMaterial(req, res) {
       [
         lessonId,
         title,
-        req.file.path,
+         `uploads/materials/${req.file.filename}`,
         req.file.mimetype,
         true,
         position,

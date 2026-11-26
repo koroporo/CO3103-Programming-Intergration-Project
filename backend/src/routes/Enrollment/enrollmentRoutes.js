@@ -8,7 +8,7 @@ const {
 } = require("../../middleware/Authentication/roleMiddleware");
 
 const router = express.Router();
-router.use(authenticate, authorizeRoles("learner"));
+router.use(authenticate, authorizeRoles("learner", "instructor"));
 
 router.post("/post", enrollmentController.enroll);
 router.get("/get", enrollmentController.list);

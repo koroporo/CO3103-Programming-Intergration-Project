@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:3000
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU1MjEzNjYsImV4cCI6MTc5NTUyMjI2Nn0.EPRJa6d2lev_ftYlO-C2SC7SK-Hp-_wroKha_v4uMU8
+@token = eeyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU3MDg2NzQsImV4cCI6MTc5NTcwOTU3NH0.tYlLLQwbUeDFqUYh6ZKit6yGWCsclbSZ7WfDDL69k1U
 # Course và lesson phải published; lesson thuộc đúng course.
 @courseId = 20
 @lessonId = 40
@@ -18,7 +18,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "course_id": "4"
+  "course_id": "20"
 }
 
 ### 2. Danh sách khóa đang học
