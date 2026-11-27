@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { courses, featuredCourse } from "../../data/courses";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Comments from "./Comments";
 import VideoLayout from "./VideoLayout";
 import SlideLayout from "./SlideLayout";
-import ExercisesLayout from "./ExercisesLayout";
 import "./Lesson.css";
 
 // Your backend serves lesson assets from localhost:3000.
@@ -27,9 +26,11 @@ function getAssetUrl(url) {
 
 export default function Lesson() {
   const { courseId, lessonId } = useParams();
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState("video");
   const [lesson, setLesson] = useState(null);
+  const [quiz, setQuiz] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -40,8 +41,10 @@ export default function Lesson() {
       setLoading(true);
       setError("");
       setLesson(null);
+      setQuiz(null);
 
       try {
+        // Get lesson content
         const response = await fetch(
           `http://localhost:3000/courses/${courseId}/lesson/${lessonId}/content`,
           {
@@ -53,11 +56,38 @@ export default function Lesson() {
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.message || "Failed to fetch lesson content.");
+          throw new Error(
+            result.message || "Failed to fetch lesson content.",
+          );
         }
+
+        // Get assessments available to the learner
+        const assessmentResponse = await fetch(
+          "http://localhost:3000/assessments/",
+          {
+            method: "GET",
+            credentials: "include",
+          },
+        );
+
+        const assessmentResult = await assessmentResponse.json();
+
+        if (!assessmentResponse.ok) {
+          throw new Error(
+            assessmentResult.message || "Failed to fetch assessments.",
+          );
+        }
+
+        // Find the quiz belonging to this course + lesson
+        const lessonQuiz = assessmentResult.data.find(
+          (assessment) =>
+            String(assessment.course_id) === String(courseId) &&
+            String(assessment.lesson_id) === String(lessonId),
+        );
 
         if (!cancelled) {
           setLesson(result.data);
+          setQuiz(lessonQuiz || null);
         }
       } catch (err) {
         if (!cancelled) {
@@ -88,10 +118,9 @@ export default function Lesson() {
 
   const slideMaterials = materials.filter(
     (material) =>
-      material.material_type === "slides" || material.material_type === "file",
+      material.material_type === "slides" ||
+      material.material_type === "file",
   );
-
-  const quiz = materials.find((material) => material.material_type === "quiz"); // <-- "quiz" was changed from "file"
 
   if (loading) {
     return (
@@ -157,28 +186,29 @@ export default function Lesson() {
       </nav>
 
       <div className="lesson-content-area">
+
+        {/* ============================= */}
+        {/* VIDEO TAB                     */}
+        {/* ============================= */}
+
         {activeTab === "video" && (
           <>
             {lesson.video ? (
               <VideoLayout
-                videoThumbnail={getAssetUrl(course?.thumbnail || course?.image)}
+                videoThumbnail={getAssetUrl(
+                  course?.thumbnail || course?.image,
+                )}
                 videourl={getAssetUrl(lesson.video.video_url)}
               />
             ) : (
               <p>No video is available for this lesson.</p>
             )}
-
-            {lesson.lesson_content && (
-              <section>
-                <h2>Lesson Content</h2>
-
-                <div className="lesson-content-text">
-                  {lesson.lesson_content}
-                </div>
-              </section>
-            )}
           </>
         )}
+
+        {/* ============================= */}
+        {/* SLIDE TAB                     */}
+        {/* ============================= */}
 
         {activeTab === "slide" && (
           <div className="lesson-materials">
@@ -188,7 +218,9 @@ export default function Lesson() {
                   <h3>{material.title}</h3>
 
                   {material.resource_url && (
-                    <SlideLayout slide={getAssetUrl(material.resource_url)} />
+                    <SlideLayout
+                      slide={getAssetUrl(material.resource_url)}
+                    />
                   )}
                 </div>
               ))
@@ -198,15 +230,78 @@ export default function Lesson() {
           </div>
         )}
 
-        {activeTab === "exercise" &&
-          (quiz?.resource_url ? (
-            <ExercisesLayout exercise={getAssetUrl(quiz.resource_url)} />
-          ) : (
-            <p>No exercise resource is available for this lesson.</p>
-          ))}
+        {/* ============================= */}
+        {/* EXERCISE TAB                  */}
+        {/* ============================= */}
+
+        {activeTab === "exercise" && (
+          <>
+            {quiz ? (
+              <div className="lesson-quiz-card">
+                <h3>{quiz.title}</h3>
+
+                <div className="lesson-quiz-info">
+                  <p>
+                    Questions: {quiz.question_count}
+                  </p>
+
+                  <p>
+                    Time limit:{" "}
+                    {quiz.time_limit_seconds
+                      ? `${Math.floor(
+                          quiz.time_limit_seconds / 60,
+                        )} minutes`
+                      : "No limit"}
+                  </p>
+
+                  <p>
+                    Maximum attempts: {quiz.max_attempts}
+                  </p>
+
+                  <p>
+                    Passing score: {quiz.passing_percent}%
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="lesson-quiz-button"
+                  onClick={() =>
+                    navigate(
+                      `/courses/${courseId}/lesson/${lessonId}/quiz/${quiz.id}`,
+                    )
+                  }
+                >
+                  Take Quiz
+                </button>
+              </div>
+            ) : (
+              <p>No exercise is available for this lesson.</p>
+            )}
+          </>
+        )}
+
+        {/* ============================= */}
+        {/* LESSON CONTENT                 */}
+        {/* Always visible under tabs      */}
+        {/* ============================= */}
+
+        {lesson.lesson_content && (
+          <section className="lesson-content-section">
+            <h2>Lesson Content</h2>
+
+            <div className="lesson-content-text">
+              {lesson.lesson_content}
+            </div>
+          </section>
+        )}
+
       </div>
 
-      <section className="lesson-comments-section" aria-label="Lesson comments">
+      <section
+        className="lesson-comments-section"
+        aria-label="Lesson comments"
+      >
         <h2>Comments</h2>
 
         <Comments comments={[]} />

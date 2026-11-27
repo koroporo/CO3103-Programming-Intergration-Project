@@ -34,10 +34,22 @@ npx node-pg-migrate down --migrations-dir .\database\seed (xóa hết những da
 ## IMPORTANT!!!!
 ### CHẠY CÁC LỆNH LIÊN QUAN TỚI MIGRATION DATABASE
 chạy ở folder root
+<<<<<<< HEAD
 Get-Content database/migrations/20261124_add_lesson_content.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+=======
+Get-Content database/migrations/20261127_attempt_question_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+>>>>>>> quiz-on-temp
                                 |
                                 |
                                 tên file cần chạy, chỗ này thì type ra hết những file nằm trong database/migrations luôn
+Get-Content database/migrations/20261015_add_target_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261016_set_default_learner_role.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261025_reset_and_seed_course.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261026_seed_chapters_and_lesson.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261115_modify_prerequisite.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261810_add_user_data.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261127_attempt_question_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content database/migrations/20261127_lesson_skill_id.sql | docker compose exec -T postgres psql -U postgres -d english_platform
 
 
 

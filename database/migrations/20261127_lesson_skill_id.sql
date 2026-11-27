@@ -1,0 +1,2 @@
+ALTER TABLE questions
+ALTER COLUMN skill_id DROP NOT NULL;
