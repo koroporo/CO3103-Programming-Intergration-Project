@@ -1,6 +1,53 @@
-@baseUrl = http://localhost:3000/assessment
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTMxOTQyODAsImV4cCI6MTc5MzE5NTE4MH0.mZw76k702z3RIF4hNeOzDX6i7MAapkdjC3S9DmLgBHM
-### Login - Learner
+@baseUrl = http://localhost:3000
+@token =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTU3ODA4MjcsImV4cCI6MTc5NTc4MTcyN30.0scz7xpVGdwlMr5kyrqbAN3bF5rFC1jX1u3w7aenZ7c
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "I_Love_Teaching"
+}
+###
+course id = 20, chapter 15, lesson 22,23,25,30
+### Create lesson quiz
+POST http://localhost:3000/assessments/
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "Demo Vocabulary Quiz",
+  "course_id": 20,
+  "lesson_id": 22,
+  "time_limit_seconds": 1800,
+  "max_attempts": 3,
+  "passing_percent": 70,
+  "questions": [
+    {
+      "prompt": "What is the opposite of easy?",
+      "options": [
+        { "text": "Simple", "is_correct": false },
+        { "text": "Difficult", "is_correct": true },
+        { "text": "Short", "is_correct": false },
+        { "text": "Small", "is_correct": false }
+      ]
+    },
+    {
+      "prompt": "Which word is a noun?",
+      "options": [
+        { "text": "Run", "is_correct": false },
+        { "text": "Beautiful", "is_correct": false },
+        { "text": "Teacher", "is_correct": true },
+        { "text": "Quickly", "is_correct": false }
+      ]
+    }
+  ]
+}
+
+
+@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU3ODA5NzUsImV4cCI6MTc5NTc4MTg3NX0.UJ3UQ61VG50elWmsUiutAK51wpkpX0svdPE3by-9kzQ
+@assessmentId = 2
+
+### Learner login
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
@@ -8,6 +55,89 @@ Content-Type: application/json
   "email": "ltrongphuc06@gmail.com",
   "password": "phuc2006"
 }
+
+
+### 1. Get published assessments --> WORK
+GET {{baseUrl}}/assessments/
+Authorization: Bearer {{learnerToken}}
+
+
+### 2. Start assessment --> WORK
+POST {{baseUrl}}/assessments/{{assessmentId}}/attempts
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{}
+
+
+### 3. Get attempt
+# Replace {{attemptId}} with the id returned from step 2 --> NOT CHECK
+GET {{baseUrl}}/assessments/attempts/{{attemptId}}
+Authorization: Bearer {{learnerToken}}
+
+
+### 4. Save answers
+# Replace the IDs below with the actual
+# attempt_question_id and selected_option_id
+# returned by step 2 or step 3.
+
+PUT {{baseUrl}}/assessments/attempts/{{attemptId}}/answers
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "answers": [
+    {
+      "attempt_question_id": 1,
+      "selected_option_id": 1
+    },
+    {
+      "attempt_question_id": 2,
+      "selected_option_id": 2
+    }
+  ]
+}
+
+
+### 5. Submit attempt
+POST {{baseUrl}}/assessments/attempts/{{attemptId}}/submit
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "answers": [
+    {
+      "attempt_question_id": 1,
+      "selected_option_id": 1
+    },
+    {
+      "attempt_question_id": 2,
+      "selected_option_id": 2
+    }
+  ]
+}
+
+
+### 6. Get result
+GET {{baseUrl}}/assessments/attempts/{{attemptId}}/result
+Authorization: Bearer {{learnerToken}}
+
+
+### 7. Get attempt history
+GET {{baseUrl}}/assessments/attempts/history
+Authorization: Bearer {{learnerToken}}
+
+
+
+
+
+
+
+
+
+
+
+
 
 ### Submit writing
 POST http://localhost:3000/assessment/submit

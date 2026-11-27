@@ -23,12 +23,12 @@ export function getAuthoringData(token) {
   return request('/authoring-data', token)
 }
 
-export function createAssessment(token, assessment) {
+/* export function createAssessment(token, assessment) {
   return request('/', token, {
     method: 'POST',
     body: JSON.stringify(assessment),
   })
-}
+} */
 
 export function getAvailableAssessments(token) {
   return request('/', token)
@@ -61,4 +61,27 @@ export function getAttemptResult(token, attemptId) {
 
 export function getAttemptHistory(token) {
   return request('/attempts/history', token)
+}
+
+
+// Phuc modify from here
+
+// create assessment
+export async function createAssessment(data) {
+    const response = await fetch("http://localhost:3000/assessments", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.message || "Failed to create assessment");
+    }
+
+    return result;
 }
