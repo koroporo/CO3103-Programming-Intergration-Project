@@ -134,11 +134,33 @@ GET http://localhost:3000/courses/search?band=6
 ### Band filter - error: wrong step
 GET http://localhost:3000/courses/search?skill=listening&band=6.3
 
+
+@adminToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU1Iiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk1ODcyODg1LCJleHAiOjE3OTU4NzM3ODV9.UI90C7wmBdRHqMn0d_EsmhSAVENSqzkZy-uL-phDIaM
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "AdminTest123!"
+}
+
+
 ### Admin - list pending
 GET http://localhost:3000/role-applications
-
+Authorization: Bearer {{adminToken}}
 ### Admin - list approved
 GET http://localhost:3000/role-applications?status=approved
+Authorization: Bearer {{adminToken}}
 
 ### Admin - list wrong status
 GET http://localhost:3000/role-applications?status=foo
+Authorization: Bearer {{adminToken}}
+
+### Admin - approve application
+PATCH http://localhost:3000/role-applications/3
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "decision": "accept",
+  "review_note": "Good IELTS teaching experience."
+}

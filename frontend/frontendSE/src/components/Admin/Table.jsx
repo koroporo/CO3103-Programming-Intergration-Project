@@ -1,209 +1,431 @@
-import './Table.css';
 import { useState } from 'react';
-import RowDetailModal from './RowDetailModal';
+import './Table.css';
+
 import ApproveButton from './ActionButtons/ApproveButton';
 import EditButton from './ActionButtons/EditButton';
 import RemoveButton from './ActionButtons/RemoveButton';
+import RowDetailModal from './RowDetailModal';
 
-
-export default function Table({ tableName, data = [] }) {
-
-  const headers = data.length > 0 ? Object.keys(data[0]) : [];
-
-  const DEFAULT_PAGE_SIZE = 10;
-
-  
-  const [atPage, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [goToPage, setGoToPage] = useState('');
-  const [selectedRow, setSelectedRow] = useState(null);
-  const [query, setQuery] = useState('');
+export default function Table({
+  tableName,
+  data = [],
+  onReview,
+}) {
+  const [searchTerm, setSearchTerm] = useState('');
   const [searchField, setSearchField] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedRow, setSelectedRow] = useState(null);
 
-  const keyword = query.trim().toLowerCase();
-  const filtered = data.filter((row) => {
-    if (keyword === '') return true;
-    if (searchField === 'all') {
-      return Object.values(row).some((value) =>
-        String(value ?? '').toLowerCase().includes(keyword)
-      );
-    }
-    return String(row[searchField] ?? '').toLowerCase().includes(keyword);
-  });
-  const pageRows = filtered.slice((atPage - 1) * pageSize, atPage * pageSize);
+  const rowsPerPage = 10;
 
-  const getPageCount = () => (Math.ceil(filtered.length / pageSize) || 1);
+  // --------------------------------------------------
+  // Helpers
+  // --------------------------------------------------
 
-  const formatHeader = (key) => {
-    return key
+  const formatHeader = (header) => {
+    return header
       .replace(/_/g, ' ')
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, (str) => str.toUpperCase());
+      .replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
-  const formatItem = (item) => {
-    if (item !== null && typeof item === 'object') {
-      return JSON.stringify(item);
+  const formatDate = (value) => {
+    if (!value) return '-';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return value;
     }
-    return String(item ?? '');
+
+    return date.toLocaleString();
   };
 
-  const renderBadge = (key, val) => {
-    const str = String(val).toLowerCase();
-    const isStatus = key.toLowerCase().includes('status');
-    const isRole = key.toLowerCase().includes('role');
+  const renderBadge = (value) => {
+    if (!value) return '-';
 
-    if (isStatus || isRole) {
-      return <span className={`badge badge--${str}`}>{String(val)}</span>;
+    const normalizedValue = String(value).toLowerCase();
+
+    let badgeClass = '';
+
+    if (
+      normalizedValue === 'approved' ||
+      normalizedValue === 'active' ||
+      normalizedValue === 'accept'
+    ) {
+      badgeClass = 'badge-success';
+    } else if (
+      normalizedValue === 'pending'
+    ) {
+      badgeClass = 'badge-warning';
+    } else if (
+      normalizedValue === 'rejected' ||
+      normalizedValue === 'inactive' ||
+      normalizedValue === 'reject'
+    ) {
+      badgeClass = 'badge-danger';
+    } else if (
+      normalizedValue === 'admin' ||
+      normalizedValue === 'instructor' ||
+      normalizedValue === 'learner'
+    ) {
+      badgeClass = 'badge-info';
     }
-    return null;
+
+    return (
+      <span className={`table-badge ${badgeClass}`}>
+        {value}
+      </span>
+    );
   };
 
-  const renderCell = (key, value) => {
-    if (value === null || value === undefined) return <span style={{ color: '#aaa' }}>—</span>;
+  const renderCell = (header, value) => {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
 
-    const badge = renderBadge(key, value);
-    if (badge) return badge;
+    // Status / role
+    if (
+      header.toLowerCase().includes('status') ||
+      header.toLowerCase().includes('role')
+    ) {
+      return renderBadge(value);
+    }
 
+    // Dates
+    if (
+      header.toLowerCase().includes('at') ||
+      header.toLowerCase().includes('date')
+    ) {
+      return formatDate(value);
+    }
+
+    // Arrays
     if (Array.isArray(value)) {
-      return (
-        <ul className="table-list-cell">
-          {value.map((item, i) => (
-            <li key={i}>{formatItem(item)}</li>
-          ))}
-        </ul>
-      );
+      return value.join(', ');
     }
 
-    if (key.toLowerCase().includes('date') || key.toLowerCase().includes('joined') || key.toLowerCase().includes('login')) {
-      if (typeof value === 'string' && value.includes('T')) {
-        return value.replace('T', ' ').slice(0, 19);
-      }
+    // Objects
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
     }
 
+    // Long text
     return String(value);
   };
 
+  // --------------------------------------------------
+  // Headers
+  // --------------------------------------------------
+
+  const headers =
+    data.length > 0
+      ? Object.keys(data[0])
+      : [];
+
+  // --------------------------------------------------
+  // Search
+  // --------------------------------------------------
+
+  const filteredData = data.filter((item) => {
+    if (!searchTerm.trim()) {
+      return true;
+    }
+
+    const search = searchTerm.toLowerCase();
+
+    if (searchField === 'all') {
+      return headers.some((header) => {
+        const value = item[header];
+
+        if (
+          value === null ||
+          value === undefined
+        ) {
+          return false;
+        }
+
+        return String(value)
+          .toLowerCase()
+          .includes(search);
+      });
+    }
+
+    const value = item[searchField];
+
+    if (
+      value === null ||
+      value === undefined
+    ) {
+      return false;
+    }
+
+    return String(value)
+      .toLowerCase()
+      .includes(search);
+  });
+
+  // --------------------------------------------------
+  // Pagination
+  // --------------------------------------------------
+
+  const totalPages = Math.ceil(
+    filteredData.length / rowsPerPage
+  );
+
+  const safeCurrentPage =
+    currentPage > totalPages && totalPages > 0
+      ? totalPages
+      : currentPage;
+
+  const startIndex =
+    (safeCurrentPage - 1) * rowsPerPage;
+
+  const currentData = filteredData.slice(
+    startIndex,
+    startIndex + rowsPerPage
+  );
+
+  const handleSearchChange = (value) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
+
+  // --------------------------------------------------
+  // Actions
+  // --------------------------------------------------
+
+  const handleAccept = (applicationId) => {
+    onReview?.(applicationId, 'accept');
+  };
+
+  const handleReject = (applicationId) => {
+    onReview?.(applicationId, 'reject');
+  };
+
+  const renderActions = (element) => {
+    const isPending =
+      String(element.status || '').toLowerCase() ===
+      'pending';
+
+    // -----------------------------------------------
+    // Instructor Applications
+    // -----------------------------------------------
+    //
+    // Only pending applications can be reviewed.
+    // Approved/rejected applications have no actions.
+    //
+    if (tableName === 'Instructor Applications') {
+  const isPending =
+    String(element.status || '').toLowerCase() === 'pending';
+
+  // Approved/rejected applications have no actions
+  if (!isPending) {
+    return null;
+  }
+
   return (
-   
-    <div className="table-container">
-      <div className="table-container__header-bar">
-        <h2 className="table-container__title">{tableName}</h2>
-        <span className="table-container__count-badge">Displayed records from {(atPage-1)*pageSize+1} to {Math.min((atPage)*pageSize, filtered.length)} (out of {filtered.length})</span>
-      </div>
-      <div  className="table-container__control" >
-         <input
-          id="search"
-          type="search"
-          placeholder="Search..."
-          value={query}
-          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-        />
+    <div className="table-actions">
+      <ApproveButton
+        onClick={() =>
+          onReview?.(element.id, 'accept')
+        }
+      />
 
-        <select
-          value={searchField}
-          onChange={(e) => { setSearchField(e.target.value); setPage(1); }}
-        >
-          <option value="all">All columns</option>
-          {headers.map((element) => (
-            <option key={element} value={element}>{formatHeader(element)}</option>
-          ))}
-        </select>
+      <button
+        type="button"
+        className="table-btn table-btn--reject"
+        onClick={() =>
+          onReview?.(element.id, 'reject')
+        }
+      >
+        Reject
+      </button>
+    </div>
+  );
+}
 
-        <select >
-          <option>Latest</option>
-          <option>Oldest</option>
-          <option>A-Z</option>
-          <option>Z-A</option>
-        </select>
-            <select
-    aria-label="Line per page"
-    value={pageSize}
-    onChange={(e) => {
-      setPageSize(Number(e.target.value));
-      setPage(1);
-    }}  >
-        <option value={10}>10 lines per page</option>
-        <option value={20}>20 lines per page</option>
-        <option value={50}>50 lines per page</option>
-    </select>
+    // -----------------------------------------------
+    // Other tables
+    // -----------------------------------------------
+
+    return (
+      <div className="table-actions">
+        {[
+          'Courses Moderation',
+          'Registered Users',
+        ].includes(tableName) && (
+          <EditButton />
+        )}
+
+        {[
+          'Courses Moderation',
+          'Registered Users',
+          'All Reported Items',
+        ].includes(tableName) && (
+          <RemoveButton />
+        )}
       </div>
- 
-      <div className="table-scroll">
+    );
+  };
+
+  // --------------------------------------------------
+  // Render
+  // --------------------------------------------------
+
+  return (
+    <div className="admin-table-container">
+
+      {/* Header */}
+      <div className="table-header">
+        <h2>{tableName}</h2>
+
+        <div className="table-controls">
+
+          {/* Search field */}
+          <select
+            value={searchField}
+            onChange={(e) => {
+              setSearchField(e.target.value);
+              setCurrentPage(1);
+            }}
+          >
+            <option value="all">
+              All fields
+            </option>
+
+            {headers.map((header) => (
+              <option
+                key={header}
+                value={header}
+              >
+                {formatHeader(header)}
+              </option>
+            ))}
+          </select>
+
+          {/* Search */}
+          <input
+            type="text"
+            placeholder="Search..."
+            value={searchTerm}
+            onChange={(e) =>
+              handleSearchChange(
+                e.target.value
+              )
+            }
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="table-wrapper">
         <table className="admin-table">
+
           <thead>
             <tr>
               {headers.map((header) => (
-                <th key={header}>{formatHeader(header)}</th>
+                <th key={header}>
+                  {formatHeader(header)}
+                </th>
               ))}
-              <th style={{ textAlign: 'center' }}>Actions</th>
+
+              <th>Actions</th>
             </tr>
           </thead>
+
           <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={headers.length + 1} className="table-empty">
-                  No records found.
-                </td>
-              </tr>
-            ) : (
-              pageRows.map((element, rowIndex) => (
-                <tr key={element.id ?? rowIndex}   className="table-row--clickable"  onClick={() => setSelectedRow(element)}>
-                  {headers.map((column) => (
-                    <td key={column}>{renderCell(column, element[column])}</td>
+            {currentData.length > 0 ? (
+              currentData.map((element) => (
+                <tr
+                  key={element.id}
+                  onClick={() =>
+                    setSelectedRow(element)
+                  }
+                  className="clickable-row"
+                >
+                  {headers.map((header) => (
+                    <td key={header}>
+                      {renderCell(
+                        header,
+                        element[header]
+                      )}
+                    </td>
                   ))}
-                  <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                    
-                    <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
-                      {["Instructor Applications", "Courses Moderation"].includes(tableName) && <ApproveButton/>}
-                      {["Courses Moderation", "Registered Users"].includes(tableName) && <EditButton/> }  {/* truyen tham so (onclick , ... vao EditButton de thuc hien action) */}
-                      {["Courses Moderation", "Registered Users", "Instructor Applications", "All Reported Items" ].includes(tableName) && <RemoveButton/>} 
-                    </div>
+
+                  <td
+                    onClick={(e) =>
+                      e.stopPropagation()
+                    }
+                  >
+                    {renderActions(element)}
                   </td>
                 </tr>
               ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={
+                    headers.length + 1
+                  }
+                  className="empty-table"
+                >
+                  No data found.
+                </td>
+              </tr>
             )}
           </tbody>
+
         </table>
       </div>
 
-      <div className='table-pagination'>
-            <span>Page {atPage} / {getPageCount()} </span>
-      </div>
-      
-      { <div className='paging-selection'>
-        <button onClick={() => setPage(1)} disabled={atPage==1}> .
-        </button>
-        <button onClick={() => setPage(atPage - 1)} disabled={atPage==1} > Back </button>
-        <button onClick={() => setPage(atPage + 1)} disabled={atPage==getPageCount()} > Next </button>
-        <button onClick={() => setPage(getPageCount())} disabled={atPage==getPageCount()}> .
-        </button>
-        <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPage(Number(goToPage));
-              setGoToPage('');  }}
-        >
-            <input
-              type="number"
-              placeholder="Page..."
-              min={1}
-              max={getPageCount()}
-              step={1}
-              value={goToPage}
-              onChange={(e) => setGoToPage(e.target.value)}
-            />
-            <button type="submit">Go to</button>
-          </form>
-      </div> }
+      {/* Pagination */}
+      {totalPages > 0 && (
+        <div className="pagination">
 
-{selectedRow && (
-  <RowDetailModal
-    title={`${tableName} #${selectedRow.id ?? ''}`}
-    row={selectedRow}
-    exclude={['password']}
-    onClose={() => setSelectedRow(null)}
-  ></RowDetailModal>)}
+          <button
+            type="button"
+            disabled={safeCurrentPage === 1}
+            onClick={() =>
+              setCurrentPage(
+                safeCurrentPage - 1
+              )
+            }
+          >
+            Previous
+          </button>
+
+          <span>
+            Page {safeCurrentPage} of{' '}
+            {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={
+              safeCurrentPage ===
+              totalPages
+            }
+            onClick={() =>
+              setCurrentPage(
+                safeCurrentPage + 1
+              )
+            }
+          >
+            Next
+          </button>
+
+        </div>
+      )}
+
+      {/* Row details */}
+      {selectedRow && (
+        <RowDetailModal
+          row={selectedRow}
+          onClose={() =>
+            setSelectedRow(null)
+          }
+        />
+      )}
     </div>
   );
 }
