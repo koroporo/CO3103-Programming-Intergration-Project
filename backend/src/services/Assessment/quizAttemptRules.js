@@ -9,7 +9,7 @@ function gradeAttempt(questions, answers, passingPercent) {
       ? String(payload.selected_option_id)
       : null;
     const answerKey = parseJson(question.answer_key_snapshot);
-    const correctOptionId = String(answerKey.correct_option_id);
+    const correctOptionId = String(answerKey.correctOptionId);
     const maxPoints = Number(question.max_points);
     const isCorrect = selectedOptionId === correctOptionId;
 

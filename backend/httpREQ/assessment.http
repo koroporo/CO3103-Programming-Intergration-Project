@@ -44,8 +44,7 @@ Authorization: Bearer {{token}}
 }
 
 
-@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU3ODk4NzcsImV4cCI6MTc5NTc5MDc3N30.fuM4VHJshr26keF2_HxBt4hwji3m3JM45VGnCsJ4R10
-@assessmentId = 3
+@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU4NTQ1OTcsImV4cCI6MTc5NTg1NTQ5N30.yGkGGGRu3usYEDHVzRsrON01-KhfluboLnAjnQNeV4Q
 
 ### Learner login
 POST http://localhost:3000/api/auth/login
@@ -63,7 +62,7 @@ Authorization: Bearer {{learnerToken}}
 
 
 ### 2. Start assessment --> WORK
-POST {{baseUrl}}/assessments/{{assessmentId}}/attempts
+POST {{baseUrl}}/assessments/5/attempts
 Authorization: Bearer {{learnerToken}}
 Content-Type: application/json
 
@@ -72,7 +71,7 @@ Content-Type: application/json
 
 ### 3. Get attempt
 # Replace {{attemptId}} with the id returned from step 2 --> NOT CHECK
-GET {{baseUrl}}/assessments/attempts/{{attemptId}}
+GET {{baseUrl}}/assessments/attempts/13
 Authorization: Bearer {{learnerToken}}
 
 
@@ -81,45 +80,45 @@ Authorization: Bearer {{learnerToken}}
 # attempt_question_id and selected_option_id
 # returned by step 2 or step 3.
 
-PUT {{baseUrl}}/assessments/attempts/{{attemptId}}/answers
+PUT {{baseUrl}}/assessments/attempts/13/answers
 Authorization: Bearer {{learnerToken}}
 Content-Type: application/json
 
 {
   "answers": [
     {
-      "attempt_question_id": 1,
-      "selected_option_id": 1
+      "attempt_question_id": 12,
+      "selected_option_id": 27
     },
     {
-      "attempt_question_id": 2,
-      "selected_option_id": 2
+      "attempt_question_id": 13,
+      "selected_option_id": 31
     }
   ]
 }
 
 
 ### 5. Submit attempt
-POST {{baseUrl}}/assessments/attempts/{{attemptId}}/submit
+POST {{baseUrl}}/assessments/attempts/13/submit
 Authorization: Bearer {{learnerToken}}
 Content-Type: application/json
 
 {
   "answers": [
     {
-      "attempt_question_id": 1,
-      "selected_option_id": 1
+      "attempt_question_id": 12,
+      "selected_option_id": 27
     },
     {
-      "attempt_question_id": 2,
-      "selected_option_id": 2
+      "attempt_question_id": 13,
+      "selected_option_id": 31
     }
   ]
 }
 
 
 ### 6. Get result
-GET {{baseUrl}}/assessments/attempts/{{attemptId}}/result
+GET {{baseUrl}}/assessments/attempts/14/result
 Authorization: Bearer {{learnerToken}}
 
 

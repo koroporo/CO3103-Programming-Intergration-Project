@@ -28,6 +28,8 @@ import QuizEditor from "./pages/Quizzes/QuizEditor/QuizEditor";
 import CourseGeneralInfo from "./pages/Instructor/CourseGeneralInfo";
 import CourseManager from "./pages/Instructor/CourseManager";
 import LessonQuizBuilder from "./pages/Instructor/LessonQuizBuilder";
+import QuizTaking from "./pages/Quizzes/QuizTaking";
+import QuizResult from "./pages/Quizzes/QuizResult";
 
 export default function AppRoutes() {
   return (
@@ -87,6 +89,15 @@ export default function AppRoutes() {
     element={<CourseManager></CourseManager>}
 />
 <Route path="/course-manager/:courseId/lesson/:lessonId/quiz/create" element={<LessonQuizBuilder></LessonQuizBuilder>}></Route>
+<Route
+  path="/courses/:courseId/lesson/:lessonId/quiz/:assessmentId"
+  element={<QuizTaking></QuizTaking>}
+/>
+<Route
+  path="/assessments/attempts/:attemptId/result"
+  element={<QuizResult></QuizResult>}
+/>
+
     </Routes>
     
     

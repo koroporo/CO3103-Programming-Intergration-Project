@@ -688,7 +688,7 @@ async function getAttemptForLearner(attemptId, learnerId) {
   return attempt;
 } */
 
-async function startAttempt(assessmentId, learnerId) {
+/* async function startAttempt(assessmentId, learnerId) {
     const client = await pool.connect();
 
     try {
@@ -828,7 +828,7 @@ async function startAttempt(assessmentId, learnerId) {
 
             await client.query("COMMIT");
 
-            return await getAttempt(
+            return await getAttemptForLearner(
                 existingAttemptId,
                 learnerId
             );
@@ -1029,7 +1029,8 @@ async function startAttempt(assessmentId, learnerId) {
                                 String(
                                     correctOptions[0]
                                         .id
-                                )
+                                ),
+                            correctOptionText: correctOptions[0].option_text
                         }
                     };
                 }
@@ -1240,6 +1241,616 @@ async function startAttempt(assessmentId, learnerId) {
             questions:
                 questionsById.map(
                     question => ({
+                        question_id:
+                            question.questionId,
+
+                        skill_id:
+                            question.skillId,
+
+                        prompt:
+                            question.prompt,
+
+                        question_type:
+                            question.questionType,
+
+                        media_url:
+                            question.mediaUrl,
+
+                        options:
+                            question.options.map(
+                                option => ({
+                                    id:
+                                        option.id,
+                                    text:
+                                        option.text,
+                                    position:
+                                        option.position
+                                })
+                            )
+                    })
+                )
+        };
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+} */
+
+async function startAttempt(assessmentId, learnerId) {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // =====================================================
+        // 1. Get assessment
+        // =====================================================
+        const assessmentResult = await client.query(
+            `
+            SELECT
+                a.id,
+                a.course_id,
+                a.lesson_id,
+                a.assigned_learner_id,
+                a.title,
+                a.purpose,
+                a.response_mode,
+                a.status,
+                a.question_count,
+                a.time_limit_seconds,
+                a.opens_at,
+                a.due_at,
+                a.max_attempts,
+                a.passing_percent
+            FROM assessments a
+            WHERE a.id = $1
+            FOR UPDATE
+            `,
+            [assessmentId]
+        );
+
+        if (assessmentResult.rows.length === 0) {
+            throw new Error("Assessment not found");
+        }
+
+        const assessment = assessmentResult.rows[0];
+
+        // =====================================================
+        // 2. Check assessment status
+        // =====================================================
+        if (assessment.status !== "published") {
+            throw new Error("Assessment is not published");
+        }
+
+        // =====================================================
+        // 3. Check opens_at
+        // =====================================================
+        const now = new Date();
+
+        if (
+            assessment.opens_at &&
+            new Date(assessment.opens_at) > now
+        ) {
+            throw new Error("Assessment is not open yet");
+        }
+
+        // =====================================================
+        // 4. Check due_at
+        // =====================================================
+        if (
+            assessment.due_at &&
+            new Date(assessment.due_at) < now
+        ) {
+            throw new Error("Assessment is past its due date");
+        }
+
+        // =====================================================
+        // 5. Check assigned learner
+        // =====================================================
+        if (
+            assessment.assigned_learner_id !== null &&
+            String(assessment.assigned_learner_id) !==
+                String(learnerId)
+        ) {
+            throw new Error(
+                "This assessment is not assigned to this learner"
+            );
+        }
+
+        // =====================================================
+        // 6. Check enrollment
+        // =====================================================
+        let enrollmentId = null;
+
+        if (assessment.course_id !== null) {
+            const enrollmentResult = await client.query(
+                `
+                SELECT
+                    id
+                FROM enrollments
+                WHERE learner_id = $1
+                  AND course_id = $2
+                  AND status = 'active'
+                LIMIT 1
+                `,
+                [
+                    learnerId,
+                    assessment.course_id
+                ]
+            );
+
+            if (enrollmentResult.rows.length === 0) {
+                throw new Error(
+                    "Learner is not enrolled in this course"
+                );
+            }
+
+            enrollmentId =
+                enrollmentResult.rows[0].id;
+        }
+
+        // =====================================================
+        // 7. Check existing in-progress attempt
+        // =====================================================
+        const existingAttemptResult =
+            await client.query(
+                `
+                SELECT
+                    id
+                FROM assessment_attempts
+                WHERE assessment_id = $1
+                  AND learner_id = $2
+                  AND status = 'in_progress'
+                ORDER BY started_at DESC
+                LIMIT 1
+                `,
+                [
+                    assessmentId,
+                    learnerId
+                ]
+            );
+
+        if (existingAttemptResult.rows.length > 0) {
+            const existingAttemptId =
+                existingAttemptResult.rows[0].id;
+
+            await client.query("COMMIT");
+
+            return await getAttemptForLearner(
+                existingAttemptId,
+                learnerId
+            );
+        }
+
+        // =====================================================
+        // 8. Check maximum attempts
+        // =====================================================
+        const attemptsCountResult =
+            await client.query(
+                `
+                SELECT COUNT(*)::int AS count
+                FROM assessment_attempts
+                WHERE assessment_id = $1
+                  AND learner_id = $2
+                `,
+                [
+                    assessmentId,
+                    learnerId
+                ]
+            );
+
+        const attemptsUsed =
+            attemptsCountResult.rows[0].count;
+
+        if (
+            assessment.max_attempts !== null &&
+            attemptsUsed >= assessment.max_attempts
+        ) {
+            throw new Error(
+                "Maximum number of attempts reached"
+            );
+        }
+
+        // =====================================================
+        // 9. Get questions
+        //
+        // assessment_questions has NO position column.
+        // Therefore we order by question ID.
+        // =====================================================
+        const sourceQuestionsResult =
+            await client.query(
+                `
+                SELECT
+                    q.id,
+                    q.skill_id,
+                    q.prompt,
+                    q.question_type,
+                    q.media_url,
+                    q.answer_key,
+                    aq.max_points,
+                    aq.is_required
+                FROM assessment_questions aq
+                JOIN questions q
+                    ON q.id = aq.question_id
+                WHERE aq.assessment_id = $1
+                  AND q.status = 'active'
+                ORDER BY q.id ASC
+                `,
+                [assessmentId]
+            );
+
+        if (
+            sourceQuestionsResult.rows.length === 0
+        ) {
+            throw new Error(
+                "Assessment has no active questions"
+            );
+        }
+
+        // =====================================================
+        // 10. Get all options
+        // =====================================================
+        const questionIds =
+            sourceQuestionsResult.rows.map(
+                row => row.id
+            );
+
+        const optionsResult =
+            await client.query(
+                `
+                SELECT
+                    id,
+                    question_id,
+                    option_text,
+                    is_correct,
+                    position
+                FROM question_options
+                WHERE question_id = ANY($1::bigint[])
+                ORDER BY
+                    question_id ASC,
+                    position ASC
+                `,
+                [questionIds]
+            );
+
+        // =====================================================
+        // 11. Group options by question
+        // =====================================================
+        const optionsByQuestionId =
+            new Map();
+
+        for (const option of optionsResult.rows) {
+            if (
+                !optionsByQuestionId.has(
+                    option.question_id
+                )
+            ) {
+                optionsByQuestionId.set(
+                    option.question_id,
+                    []
+                );
+            }
+
+            optionsByQuestionId
+                .get(option.question_id)
+                .push(option);
+        }
+
+        // =====================================================
+        // 12. Build question snapshots
+        // =====================================================
+        const questionsById =
+            sourceQuestionsResult.rows.map(
+                row => {
+
+                    const options =
+                        optionsByQuestionId.get(
+                            row.id
+                        ) || [];
+
+                    if (options.length !== 4) {
+                        throw new Error(
+                            `Question ${row.id} must have exactly 4 options`
+                        );
+                    }
+
+                    const correctOptions =
+                        options.filter(
+                            option =>
+                                option.is_correct
+                        );
+
+                    if (
+                        correctOptions.length !== 1
+                    ) {
+                        throw new Error(
+                            `Question ${row.id} must have exactly 1 correct option`
+                        );
+                    }
+
+                    return {
+                        questionId:
+                            String(row.id),
+
+                        // IMPORTANT:
+                        // SQL NULL stays JavaScript null.
+                        skillId:
+                            row.skill_id === null
+                                ? null
+                                : String(
+                                    row.skill_id
+                                ),
+
+                        prompt:
+                            row.prompt,
+
+                        questionType:
+                            row.question_type,
+
+                        mediaUrl:
+                            row.media_url,
+
+                        maxPoints:
+                            Number(
+                                row.max_points
+                            ),
+
+                        isRequired:
+                            row.is_required,
+
+                        options:
+                            options.map(
+                                option => ({
+                                    id:
+                                        String(
+                                            option.id
+                                        ),
+                                    text:
+                                        option.option_text,
+                                    position:
+                                        option.position
+                                })
+                            ),
+
+                        answerKey: {
+                            correctOptionId:
+                                String(
+                                    correctOptions[0]
+                                        .id
+                                ),
+                            correctOptionText:
+                                correctOptions[0]
+                                    .option_text
+                        }
+                    };
+                }
+            );
+
+        // =====================================================
+        // 13. Calculate attempt expiration
+        // =====================================================
+        const startedAt = new Date();
+
+        let expiresAt;
+
+        if (
+            assessment.time_limit_seconds !== null &&
+            assessment.time_limit_seconds > 0
+        ) {
+            expiresAt =
+                new Date(
+                    startedAt.getTime() +
+                    assessment.time_limit_seconds *
+                        1000
+                );
+        } else {
+            // Schema requires expires_at NOT NULL.
+            // If there is no time limit, use a very distant date.
+            expiresAt =
+                new Date(
+                    startedAt.getTime() +
+                    100 * 365 * 24 * 60 * 60 * 1000
+                );
+        }
+
+        // =====================================================
+        // 14. Calculate total max points
+        // =====================================================
+        const maxPoints =
+            questionsById.reduce(
+                (total, question) =>
+                    total +
+                    question.maxPoints,
+                0
+            );
+
+        // =====================================================
+        // 15. Create assessment attempt
+        // =====================================================
+        const attemptResult =
+            await client.query(
+                `
+                INSERT INTO assessment_attempts (
+                    assessment_id,
+                    learner_id,
+                    enrollment_id,
+                    attempt_number,
+                    status,
+                    started_at,
+                    expires_at,
+                    max_points,
+                    passing_percent_snapshot
+                )
+                VALUES (
+                    $1,
+                    $2,
+                    $3,
+                    $4,
+                    'in_progress',
+                    $5,
+                    $6,
+                    $7,
+                    $8
+                )
+                RETURNING
+                    id,
+                    assessment_id,
+                    learner_id,
+                    enrollment_id,
+                    attempt_number,
+                    status,
+                    started_at,
+                    expires_at
+                `,
+                [
+                    assessmentId,
+                    learnerId,
+                    enrollmentId,
+                    attemptsUsed + 1,
+                    startedAt,
+                    expiresAt,
+                    maxPoints,
+                    assessment.passing_percent
+                ]
+            );
+
+        const attempt =
+            attemptResult.rows[0];
+
+        // =====================================================
+        // 16. Insert question snapshots
+        // =====================================================
+        for (
+            let i = 0;
+            i < questionsById.length;
+            i++
+        ) {
+            const question =
+                questionsById[i];
+
+            // CHANGE:
+            // Return the generated attempt_questions.id
+            const attemptQuestionResult =
+                await client.query(
+                    `
+                    INSERT INTO attempt_questions (
+                        attempt_id,
+                        question_id,
+                        skill_id,
+                        position,
+                        question_snapshot,
+                        answer_key_snapshot,
+                        max_points
+                    )
+                    VALUES (
+                        $1,
+                        $2,
+                        $3,
+                        $4,
+                        $5::jsonb,
+                        $6::jsonb,
+                        $7
+                    )
+                    RETURNING id
+                    `,
+                    [
+                        attempt.id,
+
+                        question.questionId,
+
+                        // Can now legitimately be NULL
+                        question.skillId,
+
+                        i + 1,
+
+                        JSON.stringify({
+                            prompt:
+                                question.prompt,
+                            question_type:
+                                question.questionType,
+                            media_url:
+                                question.mediaUrl,
+                            options:
+                                question.options
+                        }),
+
+                        JSON.stringify(
+                            question.answerKey
+                        ),
+
+                        question.maxPoints
+                    ]
+                );
+
+            // CHANGE:
+            // Save the generated attempt_questions.id
+            question.attemptQuestionId =
+                String(
+                    attemptQuestionResult.rows[0].id
+                );
+        }
+
+        // =====================================================
+        // 17. Commit transaction
+        // =====================================================
+        await client.query("COMMIT");
+
+        // =====================================================
+        // 18. Return attempt
+        // =====================================================
+        return {
+            id:
+                String(attempt.id),
+
+            assessment_id:
+                String(
+                    attempt.assessment_id
+                ),
+
+            learner_id:
+                String(
+                    attempt.learner_id
+                ),
+
+            enrollment_id:
+                attempt.enrollment_id === null
+                    ? null
+                    : String(
+                        attempt.enrollment_id
+                    ),
+
+            attempt_number:
+                attempt.attempt_number,
+
+            status:
+                attempt.status,
+
+            started_at:
+                attempt.started_at,
+
+            expires_at:
+                attempt.expires_at,
+
+            time_limit_seconds:
+                assessment.time_limit_seconds,
+
+            passing_percent:
+                Number(
+                    assessment.passing_percent
+                ),
+
+            questions:
+                questionsById.map(
+                    question => ({
+                        // CHANGE:
+                        // This is the ID required by
+                        // POST /attempts/:attemptId/submit
+                        attempt_question_id:
+                            question.attemptQuestionId,
+
                         question_id:
                             question.questionId,
 
@@ -1592,7 +2203,7 @@ async function getAttemptResult(attemptId, learnerId) {
     const answerKey = readJson(row.answer_key_snapshot);
     const answer = row.answer_payload ? readJson(row.answer_payload) : null;
     const selectedId = answer?.selected_option_id ? String(answer.selected_option_id) : null;
-    const correctId = String(answerKey.correct_option_id);
+    const correctId = String(answerKey.correctOptionId);
     return {
       position: row.position,
       prompt: snapshot.prompt,
@@ -1603,7 +2214,7 @@ async function getAttemptResult(attemptId, learnerId) {
       })),
       selected_option_id: selectedId,
       correct_option_id: correctId,
-      correct_option_text: answerKey.correct_option_text,
+      correct_option_text: answerKey.correctOptionText,
       is_correct: selectedId === correctId,
       awarded_points: row.awarded_points,
       max_points: row.max_points
