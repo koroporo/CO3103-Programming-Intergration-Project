@@ -536,13 +536,14 @@ async function getAttemptQuestions(client, attemptId) {
     const snapshot = readJson(row.question_snapshot);
     const answer = row.answer_payload ? readJson(row.answer_payload) : null;
     return {
-      attempt_question_id: String(row.id),
-      position: row.position,
-      prompt: snapshot.prompt,
-      question_type: snapshot.question_type,
-      options: snapshot.options,
-      selected_option_id: answer?.selected_option_id ?? null
-    };
+  attempt_question_id: String(row.id),
+  position: row.position,
+  prompt: snapshot.prompt,
+  question_type: snapshot.question_type,
+  options: snapshot.options,
+  selected_option_id: answer?.selected_option_id ?? null,
+  text: answer?.text ?? null
+};
   });
 }
 
@@ -1535,174 +1536,220 @@ async function startAttempt(assessmentId, learnerId) {
         // assessment_questions has NO position column.
         // Therefore we order by question ID.
         // =====================================================
-        const sourceQuestionsResult =
-            await client.query(
-                `
-                SELECT
-                    q.id,
-                    q.skill_id,
-                    q.prompt,
-                    q.question_type,
-                    q.media_url,
-                    q.answer_key,
-                    aq.max_points,
-                    aq.is_required
-                FROM assessment_questions aq
-                JOIN questions q
-                    ON q.id = aq.question_id
-                WHERE aq.assessment_id = $1
-                  AND q.status = 'active'
-                ORDER BY q.id ASC
-                `,
-                [assessmentId]
-            );
+       const sourceQuestionsResult =
+    await client.query(
+        `
+        SELECT
+            q.id,
+            q.skill_id,
+            q.prompt,
+            q.question_type,
+            q.media_url,
+            q.answer_key,
+            aq.max_points,
+            aq.is_required
+        FROM assessment_questions aq
+        JOIN questions q
+            ON q.id = aq.question_id
+        WHERE aq.assessment_id = $1
+          AND q.status = 'active'
+        ORDER BY q.id ASC
+        `,
+        [assessmentId]
+    );
 
-        if (
-            sourceQuestionsResult.rows.length === 0
-        ) {
-            throw new Error(
-                "Assessment has no active questions"
-            );
-        }
+if (sourceQuestionsResult.rows.length === 0) {
+    throw new Error(
+        "Assessment has no active questions"
+    );
+}
 
         // =====================================================
         // 10. Get all options
         // =====================================================
-        const questionIds =
-            sourceQuestionsResult.rows.map(
-                row => row.id
-            );
+      const questionIds =
+    sourceQuestionsResult.rows
+        .filter(
+            row =>
+                row.question_type ===
+                    "single_choice" ||
+                row.question_type ===
+                    "multiple_choice"
+        )
+        .map(row => row.id);
 
-        const optionsResult =
-            await client.query(
-                `
-                SELECT
-                    id,
-                    question_id,
-                    option_text,
-                    is_correct,
-                    position
-                FROM question_options
-                WHERE question_id = ANY($1::bigint[])
-                ORDER BY
-                    question_id ASC,
-                    position ASC
-                `,
-                [questionIds]
-            );
+let optionsResult = {
+    rows: []
+};
+
+if (questionIds.length > 0) {
+    optionsResult =
+        await client.query(
+            `
+            SELECT
+                id,
+                question_id,
+                option_text,
+                is_correct,
+                position
+            FROM question_options
+            WHERE question_id = ANY($1::bigint[])
+            ORDER BY
+                question_id ASC,
+                position ASC
+            `,
+            [questionIds]
+        );
+}
 
         // =====================================================
         // 11. Group options by question
         // =====================================================
-        const optionsByQuestionId =
-            new Map();
+        const optionsByQuestionId = new Map();
 
-        for (const option of optionsResult.rows) {
-            if (
-                !optionsByQuestionId.has(
-                    option.question_id
-                )
-            ) {
-                optionsByQuestionId.set(
-                    option.question_id,
-                    []
+for (const option of optionsResult.rows) {
+    const key = String(option.question_id);
+
+    if (!optionsByQuestionId.has(key)) {
+        optionsByQuestionId.set(key, []);
+    }
+
+    optionsByQuestionId
+        .get(key)
+        .push(option);
+}
+
+const questionsById =
+    sourceQuestionsResult.rows.map(row => {
+
+        const questionType =
+            row.question_type;
+
+        const isChoiceQuestion =
+            questionType === "single_choice" ||
+            questionType === "multiple_choice";
+
+        const options =
+            optionsByQuestionId.get(
+                String(row.id)
+            ) || [];
+
+        // ---------------------------------------------
+        // Validate MCQ only
+        // ---------------------------------------------
+
+        if (isChoiceQuestion) {
+
+            if (options.length !== 4) {
+                throw new Error(
+                    `Question ${row.id} must have exactly 4 options`
                 );
             }
 
-            optionsByQuestionId
-                .get(option.question_id)
-                .push(option);
+            const correctOptions =
+                options.filter(
+                    option =>
+                        option.is_correct
+                );
+
+            if (
+                questionType === "single_choice" &&
+                correctOptions.length !== 1
+            ) {
+                throw new Error(
+                    `Question ${row.id} must have exactly 1 correct option`
+                );
+            }
+
+            return {
+                questionId:
+                    String(row.id),
+
+                skillId:
+                    row.skill_id === null
+                        ? null
+                        : String(row.skill_id),
+
+                prompt:
+                    row.prompt,
+
+                questionType,
+
+                mediaUrl:
+                    row.media_url,
+
+                maxPoints:
+                    Number(row.max_points),
+
+                isRequired:
+                    row.is_required,
+
+                options:
+                    options.map(option => ({
+                        id:
+                            String(option.id),
+                        text:
+                            option.option_text,
+                        position:
+                            option.position
+                    })),
+
+                answerKey: {
+                    correctOptionId:
+                        String(
+                            correctOptions[0].id
+                        ),
+
+                    correctOptionText:
+                        correctOptions[0]
+                            .option_text
+                }
+            };
         }
 
-        // =====================================================
-        // 12. Build question snapshots
-        // =====================================================
-        const questionsById =
-            sourceQuestionsResult.rows.map(
-                row => {
+        // ---------------------------------------------
+        // Essay / Writing
+        // ---------------------------------------------
 
-                    const options =
-                        optionsByQuestionId.get(
-                            row.id
-                        ) || [];
+        if (questionType === "essay") {
 
-                    if (options.length !== 4) {
-                        throw new Error(
-                            `Question ${row.id} must have exactly 4 options`
-                        );
-                    }
+            return {
+                questionId:
+                    String(row.id),
 
-                    const correctOptions =
-                        options.filter(
-                            option =>
-                                option.is_correct
-                        );
+                skillId:
+                    row.skill_id === null
+                        ? null
+                        : String(row.skill_id),
 
-                    if (
-                        correctOptions.length !== 1
-                    ) {
-                        throw new Error(
-                            `Question ${row.id} must have exactly 1 correct option`
-                        );
-                    }
+                prompt:
+                    row.prompt,
 
-                    return {
-                        questionId:
-                            String(row.id),
+                questionType:
+                    "essay",
 
-                        // IMPORTANT:
-                        // SQL NULL stays JavaScript null.
-                        skillId:
-                            row.skill_id === null
-                                ? null
-                                : String(
-                                    row.skill_id
-                                ),
+                mediaUrl:
+                    row.media_url,
 
-                        prompt:
-                            row.prompt,
+                maxPoints:
+                    Number(row.max_points),
 
-                        questionType:
-                            row.question_type,
+                isRequired:
+                    row.is_required,
 
-                        mediaUrl:
-                            row.media_url,
+                // Essay has NO options
+                options: [],
 
-                        maxPoints:
-                            Number(
-                                row.max_points
-                            ),
+                // Essay is manually graded.
+                // No correct answer exists.
+                answerKey: null
+            };
+        }
 
-                        isRequired:
-                            row.is_required,
-
-                        options:
-                            options.map(
-                                option => ({
-                                    id:
-                                        String(
-                                            option.id
-                                        ),
-                                    text:
-                                        option.option_text,
-                                    position:
-                                        option.position
-                                })
-                            ),
-
-                        answerKey: {
-                            correctOptionId:
-                                String(
-                                    correctOptions[0]
-                                        .id
-                                ),
-                            correctOptionText:
-                                correctOptions[0]
-                                    .option_text
-                        }
-                    };
-                }
-            );
+        throw new Error(
+            `Unsupported question type: ${questionType}`
+        );
+    });
 
         // =====================================================
         // 13. Calculate attempt expiration
@@ -1964,7 +2011,7 @@ async function startAttempt(assessmentId, learnerId) {
     }
 }
 
-async function persistAnswers(client, attemptId, answers) {
+/* async function persistAnswers(client, attemptId, answers) {
   const validatedAnswers = validateAnswers(answers);
   if (validatedAnswers.length === 0) {
     return;
@@ -2003,7 +2050,166 @@ async function persistAnswers(client, attemptId, answers) {
       [answer.attemptQuestionId, JSON.stringify({ selected_option_id: answer.selectedOptionId })]
     );
   }
+} */
+async function persistAnswers(client, attemptId, answers) {
+  const validatedAnswers = validateAnswers(answers);
+
+  if (validatedAnswers.length === 0) {
+    return;
+  }
+
+  // Get the questions belonging to this attempt.
+  const attemptQuestions = await client.query(
+    `
+    SELECT id, question_snapshot
+    FROM attempt_questions
+    WHERE attempt_id = $1
+    `,
+    [attemptId]
+  );
+
+  const questionsById = new Map(
+    attemptQuestions.rows.map((question) => [
+      String(question.id),
+      readJson(question.question_snapshot)
+    ])
+  );
+
+  for (const answer of validatedAnswers) {
+    const snapshot = questionsById.get(
+      String(answer.attemptQuestionId)
+    );
+
+    if (!snapshot) {
+      throw createError(
+        400,
+        "An answer references a question outside this attempt"
+      );
+    }
+
+    // ==========================================================
+    // ESSAY / WRITING
+    // ==========================================================
+    if (snapshot.question_type === "essay") {
+      const text = answer.text ?? "";
+
+      if (typeof text !== "string") {
+        throw createError(
+          400,
+          "Essay answer text must be a string"
+        );
+      }
+
+      // Optional but recommended:
+      // prevent submitting an enormous payload.
+      if (text.length > 10000) {
+        throw createError(
+          400,
+          "Essay answer is too long"
+        );
+      }
+
+      await client.query(
+        `
+        INSERT INTO attempt_answers (
+          attempt_question_id,
+          answer_payload,
+          awarded_points,
+          feedback,
+          answered_at
+        )
+        VALUES ($1, $2::jsonb, NULL, NULL, NOW())
+
+        ON CONFLICT (attempt_question_id)
+        DO UPDATE SET
+          answer_payload = EXCLUDED.answer_payload,
+          awarded_points = NULL,
+          feedback = NULL,
+          answered_at = NOW(),
+          graded_by = NULL,
+          graded_at = NULL
+        `,
+        [
+          answer.attemptQuestionId,
+          JSON.stringify({
+            text
+          })
+        ]
+      );
+
+      continue;
+    }
+
+    // ==========================================================
+    // MCQ
+    // ==========================================================
+    if (
+      snapshot.question_type === "single_choice" ||
+      snapshot.question_type === "multiple_choice"
+    ) {
+      const selectedOptionId = answer.selectedOptionId;
+
+      if (!selectedOptionId) {
+        throw createError(
+          400,
+          "A choice question requires a selected option"
+        );
+      }
+
+      const options = Array.isArray(snapshot.options)
+        ? snapshot.options
+        : [];
+
+      const optionExists = options.some(
+        (option) =>
+          String(option.id) === String(selectedOptionId)
+      );
+
+      if (!optionExists) {
+        throw createError(
+          400,
+          "An answer references an option outside its question"
+        );
+      }
+
+      await client.query(
+        `
+        INSERT INTO attempt_answers (
+          attempt_question_id,
+          answer_payload,
+          awarded_points,
+          feedback,
+          answered_at
+        )
+        VALUES ($1, $2::jsonb, NULL, NULL, NOW())
+
+        ON CONFLICT (attempt_question_id)
+        DO UPDATE SET
+          answer_payload = EXCLUDED.answer_payload,
+          awarded_points = NULL,
+          feedback = NULL,
+          answered_at = NOW(),
+          graded_by = NULL,
+          graded_at = NULL
+        `,
+        [
+          answer.attemptQuestionId,
+          JSON.stringify({
+            selected_option_id: selectedOptionId
+          })
+        ]
+      );
+
+      continue;
+    }
+
+    throw createError(
+      400,
+      `Unsupported question type: ${snapshot.question_type}`
+    );
+  }
 }
+
 
 async function updateCourseProgress(client, attempt) {
   if (!attempt.enrollment_id || !attempt.lesson_id) {
@@ -2118,7 +2324,7 @@ async function updateCourseProgress(client, attempt) {
   );
 }
 
-async function finalizeAttempt(client, attemptId, learnerId, answers = [], isTimeout = false) {
+/* async function finalizeAttempt(client, attemptId, learnerId, answers = [], isTimeout = false) {
   const attemptResult = await client.query(
     `SELECT assessment_attempts.*, assessments.lesson_id
      FROM assessment_attempts
@@ -2200,9 +2406,178 @@ async function finalizeAttempt(client, attemptId, learnerId, answers = [], isTim
   });
 
   return { ...attempt, ...grade, status: "graded", submission_reason: timedOut ? "timeout" : "manual" };
+} */
+async function finalizeAttempt(
+  client,
+  attemptId,
+  learnerId,
+  answers,
+  submissionReason
+) {
+  const attemptResult = await client.query(
+    `
+    SELECT
+      aa.id,
+      aa.status,
+      aa.assessment_id,
+      aa.learner_id,
+      aa.enrollment_id,
+      aa.passing_percent_snapshot,
+      aa.expires_at,
+      a.response_mode,
+      a.purpose,
+      a.lesson_id
+    FROM assessment_attempts aa
+    JOIN assessments a
+      ON a.id = aa.assessment_id
+    WHERE aa.id = $1
+      AND aa.learner_id = $2
+    FOR UPDATE
+    `,
+    [attemptId, learnerId]
+  );
+
+  if (attemptResult.rows.length === 0) {
+    throw createError(404, "Assessment attempt not found");
+  }
+
+  const attempt = attemptResult.rows[0];
+
+  if (attempt.status !== "in_progress") {
+    throw createError(
+      400,
+      `Assessment attempt is already ${attempt.status}`
+    );
+  }
+
+  // Save the latest answers before submitting.
+  if (Array.isArray(answers) && answers.length > 0) {
+    await persistAnswers(client, attemptId, answers);
+  }
+
+  /*
+   * Get the maximum possible score.
+   *
+   * For your Writing assessment:
+   * assessment_questions.max_points = 100
+   */
+  const maxPointsResult = await client.query(
+    `
+    SELECT COALESCE(SUM(aq.max_points), 0) AS max_points
+    FROM assessment_questions aq
+    WHERE aq.assessment_id = $1
+    `,
+    [attempt.assessment_id]
+  );
+
+  const maxPoints = Number(
+    maxPointsResult.rows[0]?.max_points ?? 0
+  );
+
+  /*
+   * Writing / assignment assessments are NOT automatically graded.
+   *
+   * Lifecycle:
+   *
+   * in_progress
+   *      ↓
+   * awaiting_grading
+   *      ↓
+   * instructor grades
+   *      ↓
+   * graded
+   */
+  const isWriting =
+    attempt.response_mode === "file" ||
+    attempt.purpose === "assignment";
+
+  if (isWriting) {
+    await client.query(
+      `
+      UPDATE assessment_attempts
+      SET
+        status = 'awaiting_grading',
+        submitted_at = NOW(),
+        submission_reason = $2
+      WHERE id = $1
+      `,
+      [
+        attemptId,
+        submissionReason || "learner_submitted"
+      ]
+    );
+
+    return {
+      id: attempt.id,
+      status: "awaiting_grading",
+      submission_reason:
+        submissionReason || "learner_submitted",
+      score: null,
+      maxPoints,
+      isPassed: null
+    };
+  }
+
+  /*
+   * MCQ / automatically graded assessment
+   */
+  const gradingResult = await gradeAttempt(
+    client,
+    attemptId
+  );
+
+  const score = Number(gradingResult.score ?? 0);
+
+  const isPassed =
+    maxPoints > 0
+      ? (score / maxPoints) * 100 >=
+        Number(attempt.passing_percent_snapshot ?? 0)
+      : false;
+
+  await client.query(
+    `
+    UPDATE assessment_attempts
+    SET
+      status = 'graded',
+      submitted_at = NOW(),
+      submission_reason = $2,
+      score = $3,
+      is_passed = $4
+    WHERE id = $1
+    `,
+    [
+      attemptId,
+      submissionReason || "learner_submitted",
+      score,
+      isPassed
+    ]
+  );
+
+  /*
+   * Keep your existing course-progress logic here
+   * if your current project uses it.
+   *
+   * IMPORTANT:
+   * updateCourseProgress() expects an attempt object,
+   * not (client, learnerId, assessmentId).
+   */
+  await updateCourseProgress(client, {
+    ...attempt,
+    learner_id: learnerId
+  });
+
+  return {
+    id: attempt.id,
+    status: "graded",
+    submission_reason:
+      submissionReason || "learner_submitted",
+    score,
+    maxPoints,
+    isPassed
+  };
 }
 
-async function saveAttemptAnswers(attemptId, learnerId, answers) {
+/* async function saveAttemptAnswers(attemptId, learnerId, answers) {
   const id = positiveId(attemptId, "attemptId");
   if (!Array.isArray(answers)) {
     throw createError(400, "answers must be an array");
@@ -2229,9 +2604,76 @@ async function saveAttemptAnswers(attemptId, learnerId, answers) {
     await persistAnswers(client, id, answers);
     return { attempt_id: id, saved_count: validateAnswers(answers).length };
   });
+} */
+async function saveAttemptAnswers(
+  attemptId,
+  learnerId,
+  answers
+) {
+  const id = positiveId(
+    attemptId,
+    "attemptId"
+  );
+
+  if (!Array.isArray(answers)) {
+    throw createError(
+      400,
+      "answers must be an array"
+    );
+  }
+
+  return withTransaction(async (client) => {
+    const result = await client.query(
+      `
+      SELECT
+        id,
+        status,
+        (expires_at <= NOW()) AS is_expired
+      FROM assessment_attempts
+      WHERE id = $1
+        AND learner_id = $2
+      FOR UPDATE
+      `,
+      [id, learnerId]
+    );
+
+    if (result.rowCount === 0) {
+      throw createError(
+        404,
+        "Assessment attempt not found"
+      );
+    }
+
+    const attempt = result.rows[0];
+
+    if (attempt.status !== "in_progress") {
+      throw createError(
+        409,
+        "This assessment attempt is no longer in progress"
+      );
+    }
+
+    if (attempt.is_expired) {
+      throw createError(
+        410,
+        "The assessment time limit has expired"
+      );
+    }
+
+    await persistAnswers(
+      client,
+      id,
+      answers
+    );
+
+    return {
+      attempt_id: id,
+      saved_count: answers.length
+    };
+  });
 }
 
-async function submitAttempt(attemptId, learnerId, answers = []) {
+/* async function submitAttempt(attemptId, learnerId, answers = []) {
   const id = positiveId(attemptId, "attemptId");
   if (!Array.isArray(answers)) {
     throw createError(400, "answers must be an array");
@@ -2239,64 +2681,243 @@ async function submitAttempt(attemptId, learnerId, answers = []) {
 
   return withTransaction(async (client) => finalizeAttempt(client, id, learnerId, answers));
 }
+ */
+async function submitAttempt(
+  attemptId,
+  learnerId,
+  answers = []
+) {
+  const id = positiveId(
+    attemptId,
+    "attemptId"
+  );
+
+  if (!Array.isArray(answers)) {
+    throw createError(
+      400,
+      "answers must be an array"
+    );
+  }
+
+  return withTransaction(async (client) => {
+    return finalizeAttempt(
+      client,
+      id,
+      learnerId,
+      answers
+    );
+  });
+}
 
 async function getAttemptResult(attemptId, learnerId) {
-  const id = positiveId(attemptId, "attemptId");
-  const attemptResult = await pool.query(
-    `SELECT assessment_attempts.id, assessment_attempts.assessment_id,
-            assessment_attempts.attempt_number, assessment_attempts.status,
-            assessment_attempts.started_at, assessment_attempts.submitted_at,
-            assessment_attempts.score, assessment_attempts.max_points,
-            assessment_attempts.is_passed, assessment_attempts.submission_reason,
-            assessments.title, assessments.passing_percent
-     FROM assessment_attempts
-     JOIN assessments ON assessments.id = assessment_attempts.assessment_id
-     WHERE assessment_attempts.id = $1
-       AND assessment_attempts.learner_id = $2`,
-    [id, learnerId]
-  );
-  if (attemptResult.rowCount === 0) {
-    throw createError(404, "Assessment attempt not found");
-  }
-  const attempt = attemptResult.rows[0];
-  if (!["submitted", "graded"].includes(attempt.status)) {
-    throw createError(409, "Results are available after the assessment is submitted");
-  }
+  const client = await pool.connect();
 
-  const questionsResult = await pool.query(
-    `SELECT attempt_questions.position, attempt_questions.question_snapshot,
-            attempt_questions.answer_key_snapshot, attempt_questions.max_points,
-            attempt_answers.answer_payload, attempt_answers.awarded_points
-     FROM attempt_questions
-     LEFT JOIN attempt_answers ON attempt_answers.attempt_question_id = attempt_questions.id
-     WHERE attempt_questions.attempt_id = $1
-     ORDER BY attempt_questions.position`,
-    [id]
-  );
-  const questions = questionsResult.rows.map((row) => {
-    const snapshot = readJson(row.question_snapshot);
-    const answerKey = readJson(row.answer_key_snapshot);
-    const answer = row.answer_payload ? readJson(row.answer_payload) : null;
-    const selectedId = answer?.selected_option_id ? String(answer.selected_option_id) : null;
-    const correctId = String(answerKey.correctOptionId);
+  try {
+    const attemptResult = await client.query(
+      `
+      SELECT
+        aa.id,
+        aa.assessment_id,
+        aa.learner_id,
+        aa.attempt_number,
+        aa.status,
+        aa.score,
+        aa.is_passed,
+        aa.submitted_at,
+        aa.submission_reason,
+        aa.started_at,
+        aa.expires_at,
+        aa.passing_percent_snapshot,
+        a.title,
+        a.purpose,
+        a.response_mode
+      FROM assessment_attempts aa
+      JOIN assessments a
+        ON a.id = aa.assessment_id
+      WHERE aa.id = $1
+        AND aa.learner_id = $2
+      `,
+      [attemptId, learnerId]
+    );
+
+    if (attemptResult.rows.length === 0) {
+      throw createError(
+        404,
+        "Assessment attempt not found"
+      );
+    }
+
+    const attempt = attemptResult.rows[0];
+
+    /*
+     * A Writing assessment is allowed to be viewed
+     * while waiting for instructor grading.
+     */
+    if (
+      ![
+        "submitted",
+        "awaiting_grading",
+        "graded"
+      ].includes(attempt.status)
+    ) {
+      throw createError(
+        400,
+        "Assessment result is not available yet"
+      );
+    }
+
+    /*
+     * Get maximum points from assessment_questions.
+     */
+    const maxPointsResult = await client.query(
+      `
+      SELECT COALESCE(
+        SUM(aq.max_points),
+        0
+      ) AS max_points
+      FROM assessment_questions aq
+      WHERE aq.assessment_id = $1
+      `,
+      [attempt.assessment_id]
+    );
+
+    const maxPoints = Number(
+      maxPointsResult.rows[0]?.max_points ?? 0
+    );
+
+    /*
+     * Get submitted answers.
+     */
+    const questionsResult = await client.query(
+      `
+      SELECT
+        aq.id,
+        aq.position,
+        aq.question_snapshot,
+        aq.answer_key_snapshot,
+        aa.answer_payload,
+        aa.awarded_points,
+        aa.feedback
+      FROM attempt_questions aq
+      LEFT JOIN attempt_answers aa
+        ON aa.attempt_question_id = aq.id
+      WHERE aq.attempt_id = $1
+      ORDER BY aq.position
+      `,
+      [attemptId]
+    );
+
+    const questions = questionsResult.rows.map((row) => {
+      const snapshot = readJson(
+        row.question_snapshot
+      );
+
+      const answer = row.answer_payload
+        ? readJson(row.answer_payload)
+        : null;
+
+      /*
+       * ==========================
+       * WRITING / ESSAY
+       * ==========================
+       */
+      if (snapshot.question_type === "essay") {
+        return {
+          attempt_question_id: String(row.id),
+          position: row.position,
+          prompt: snapshot.prompt,
+          question_type: "essay",
+          options: [],
+          text: answer?.text ?? null,
+          awarded_points:
+            row.awarded_points !== null
+              ? Number(row.awarded_points)
+              : null,
+          feedback: row.feedback ?? null
+        };
+      }
+
+      /*
+       * ==========================
+       * MCQ
+       * ==========================
+       */
+      const answerKey = readJson(
+        row.answer_key_snapshot
+      );
+
+      const selectedId =
+        answer?.selected_option_id
+          ? String(answer.selected_option_id)
+          : null;
+
+      const correctId =
+        answerKey?.correctOptionId
+          ? String(answerKey.correctOptionId)
+          : null;
+
+      return {
+        attempt_question_id: String(row.id),
+        position: row.position,
+        prompt: snapshot.prompt,
+        question_type:
+          snapshot.question_type,
+        options:
+          Array.isArray(snapshot.options)
+            ? snapshot.options
+            : [],
+        selected_option_id:
+          selectedId,
+        is_correct:
+          selectedId !== null &&
+          correctId !== null &&
+          selectedId === correctId,
+        awarded_points:
+          row.awarded_points !== null
+            ? Number(row.awarded_points)
+            : null,
+        feedback:
+          row.feedback ?? null
+      };
+    });
+
     return {
-      position: row.position,
-      prompt: snapshot.prompt,
-      options: snapshot.options.map((option) => ({
-        ...option,
-        is_correct: String(option.id) === correctId,
-        is_selected: String(option.id) === selectedId
-      })),
-      selected_option_id: selectedId,
-      correct_option_id: correctId,
-      correct_option_text: answerKey.correctOptionText,
-      is_correct: selectedId === correctId,
-      awarded_points: row.awarded_points,
-      max_points: row.max_points
+      id: String(attempt.id),
+      assessment_id:
+        String(attempt.assessment_id),
+      attempt_number:
+        attempt.attempt_number,
+      status: attempt.status,
+      title: attempt.title,
+      purpose: attempt.purpose,
+      response_mode:
+        attempt.response_mode,
+      started_at: attempt.started_at,
+      submitted_at:
+        attempt.submitted_at,
+      submission_reason:
+        attempt.submission_reason,
+      expires_at: attempt.expires_at,
+      score:
+        attempt.score !== null
+          ? Number(attempt.score)
+          : null,
+      max_points: maxPoints,
+      passing_percent:
+        attempt.passing_percent_snapshot !== null
+          ? Number(
+              attempt.passing_percent_snapshot
+            )
+          : null,
+      is_passed:
+        attempt.is_passed === null
+          ? null
+          : Boolean(attempt.is_passed),
+      questions
     };
-  });
-
-  return { ...attempt, questions };
+  } finally {
+    client.release();
+  }
 }
 
 async function listAttemptHistory(learnerId) {

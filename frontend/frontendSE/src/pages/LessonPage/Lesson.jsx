@@ -78,7 +78,8 @@ export default function Lesson() {
 
         if (!response.ok) {
           throw new Error(
-            result.message || "Failed to fetch lesson content."
+            result.message ||
+              "Failed to fetch lesson content."
           );
         }
 
@@ -93,7 +94,8 @@ export default function Lesson() {
           }
         );
 
-        const assessmentResult = await assessmentResponse.json();
+        const assessmentResult =
+          await assessmentResponse.json();
 
         if (!assessmentResponse.ok) {
           throw new Error(
@@ -104,14 +106,15 @@ export default function Lesson() {
 
         // ==========================================================
         // Find ALL assessments belonging to THIS course + lesson
-        //
-        // Previously this used .find(), which only returned one.
         // ==========================================================
-        const lessonAssessments = assessmentResult.data.filter(
-          (assessment) =>
-            String(assessment.course_id) === String(courseId) &&
-            String(assessment.lesson_id) === String(lessonId)
-        );
+        const lessonAssessments =
+          assessmentResult.data.filter(
+            (assessment) =>
+              String(assessment.course_id) ===
+                String(courseId) &&
+              String(assessment.lesson_id) ===
+                String(lessonId)
+          );
 
         // ==========================================================
         // 3. Fetch ALL attempt history
@@ -127,7 +130,8 @@ export default function Lesson() {
             }
           );
 
-          const historyResult = await historyResponse.json();
+          const historyResult =
+            await historyResponse.json();
 
           if (!historyResponse.ok) {
             throw new Error(
@@ -140,7 +144,9 @@ export default function Lesson() {
           // Create an empty array for every assessment
           // --------------------------------------------------------
           for (const assessment of lessonAssessments) {
-            groupedAttemptHistory[String(assessment.id)] = [];
+            groupedAttemptHistory[
+              String(assessment.id)
+            ] = [];
           }
 
           // --------------------------------------------------------
@@ -185,12 +191,15 @@ export default function Lesson() {
         if (!cancelled) {
           setLesson(result.data);
           setAssessments(lessonAssessments);
-          setAttemptHistory(groupedAttemptHistory);
+          setAttemptHistory(
+            groupedAttemptHistory
+          );
         }
       } catch (err) {
         if (!cancelled) {
           setError(
-            err.message || "Something went wrong."
+            err.message ||
+              "Something went wrong."
           );
         }
       } finally {
@@ -212,20 +221,27 @@ export default function Lesson() {
   // ==============================================================
   const course =
     courses.find(
-      (c) => String(c.id) === String(courseId)
+      (c) =>
+        String(c.id) ===
+        String(courseId)
     ) ||
     (featuredCourse &&
-    String(featuredCourse.id) === String(courseId)
+    String(featuredCourse.id) ===
+      String(courseId)
       ? featuredCourse
       : null);
 
-  const materials = lesson?.materials || [];
+  const materials =
+    lesson?.materials || [];
 
-  const slideMaterials = materials.filter(
-    (material) =>
-      material.material_type === "slides" ||
-      material.material_type === "file"
-  );
+  const slideMaterials =
+    materials.filter(
+      (material) =>
+        material.material_type ===
+          "slides" ||
+        material.material_type ===
+          "file"
+    );
 
   // ==============================================================
   // Loading state
@@ -248,11 +264,16 @@ export default function Lesson() {
           className="lesson-page__back"
           href={`/courses/${courseId}`}
         >
-          <span aria-hidden="true">←</span>{" "}
+          <span aria-hidden="true">
+            ←
+          </span>{" "}
           Back to course
         </a>
 
-        <p>{error || "Lesson not found."}</p>
+        <p>
+          {error ||
+            "Lesson not found."}
+        </p>
       </div>
     );
   }
@@ -267,7 +288,9 @@ export default function Lesson() {
         className="lesson-page__back"
         href={`/courses/${courseId}`}
       >
-        <span aria-hidden="true">←</span>{" "}
+        <span aria-hidden="true">
+          ←
+        </span>{" "}
         Back to course
       </a>
 
@@ -282,11 +305,14 @@ export default function Lesson() {
         {course && (
           <div className="lesson-page__instructor">
             <span className="lesson-page__avatar">
-              {course.instructor?.charAt(0) || "T"}
+              {course.instructor?.charAt(
+                0
+              ) || "T"}
             </span>
 
             <span>
-              Instructor: {course.instructor}
+              Instructor:{" "}
+              {course.instructor}
             </span>
           </div>
         )}
@@ -300,27 +326,39 @@ export default function Lesson() {
         aria-label="Lesson content tabs"
       >
         <button
-          onClick={() => setActiveTab("video")}
+          onClick={() =>
+            setActiveTab("video")
+          }
           className={
-            activeTab === "video" ? "active" : ""
+            activeTab === "video"
+              ? "active"
+              : ""
           }
         >
           Video
         </button>
 
         <button
-          onClick={() => setActiveTab("slide")}
+          onClick={() =>
+            setActiveTab("slide")
+          }
           className={
-            activeTab === "slide" ? "active" : ""
+            activeTab === "slide"
+              ? "active"
+              : ""
           }
         >
           Slide
         </button>
 
         <button
-          onClick={() => setActiveTab("exercise")}
+          onClick={() =>
+            setActiveTab("exercise")
+          }
           className={
-            activeTab === "exercise" ? "active" : ""
+            activeTab === "exercise"
+              ? "active"
+              : ""
           }
         >
           Exercises
@@ -349,7 +387,8 @@ export default function Lesson() {
               />
             ) : (
               <p>
-                No video is available for this lesson.
+                No video is available
+                for this lesson.
               </p>
             )}
           </>
@@ -361,26 +400,32 @@ export default function Lesson() {
         {activeTab === "slide" && (
           <div className="lesson-materials">
 
-            {slideMaterials.length > 0 ? (
-              slideMaterials.map((material) => (
-                <div
-                  key={material.id}
-                  className="lesson-material"
-                >
-                  <h3>{material.title}</h3>
+            {slideMaterials.length >
+            0 ? (
+              slideMaterials.map(
+                (material) => (
+                  <div
+                    key={material.id}
+                    className="lesson-material"
+                  >
+                    <h3>
+                      {material.title}
+                    </h3>
 
-                  {material.resource_url && (
-                    <SlideLayout
-                      slide={getAssetUrl(
-                        material.resource_url
-                      )}
-                    />
-                  )}
-                </div>
-              ))
+                    {material.resource_url && (
+                      <SlideLayout
+                        slide={getAssetUrl(
+                          material.resource_url
+                        )}
+                      />
+                    )}
+                  </div>
+                )
+              )
             ) : (
               <p>
-                No materials are available for this
+                No materials are
+                available for this
                 lesson.
               </p>
             )}
@@ -393,223 +438,374 @@ export default function Lesson() {
         ====================================================== */}
         {activeTab === "exercise" && (
           <>
-            {assessments.length > 0 ? (
+            {assessments.length >
+            0 ? (
               <div className="lesson-assessments">
 
-                {assessments.map((assessment) => {
+                {assessments.map(
+                  (assessment) => {
 
-                  // ------------------------------------------------
-                  // Get attempts belonging ONLY to this assessment
-                  // ------------------------------------------------
-                  const attempts =
-                    attemptHistory[
-                      String(assessment.id)
-                    ] || [];
+                    // ------------------------------------------------
+                    // Get attempts belonging ONLY to this assessment
+                    // ------------------------------------------------
+                    const attempts =
+                      attemptHistory[
+                        String(
+                          assessment.id
+                        )
+                      ] || [];
 
-                  // ------------------------------------------------
-                  // Check maximum attempts for THIS assessment
-                  // ------------------------------------------------
-                  const maxAttemptsReached =
-                    assessment.max_attempts !== null &&
-                    assessment.max_attempts !== undefined &&
-                    attempts.length >=
-                      Number(
-                        assessment.max_attempts
+                    // ------------------------------------------------
+                    // Find an unfinished attempt.
+                    //
+                    // IMPORTANT:
+                    // This attempt does NOT consume
+                    // a maximum attempt.
+                    // ------------------------------------------------
+                    const inProgressAttempt =
+                      attempts.find(
+                        (attempt) =>
+                          attempt.status ===
+                          "in_progress"
                       );
 
-                  // ------------------------------------------------
-                  // Determine assessment type
-                  // ------------------------------------------------
-                  const isQuiz =
-                    assessment.purpose ===
-                    "lesson_quiz";
+                    // ------------------------------------------------
+                    // Only completed attempts count
+                    // toward max_attempts.
+                    //
+                    // Example:
+                    //
+                    // #1 awaiting_grading
+                    // #2 awaiting_grading
+                    // #3 in_progress
+                    //
+                    // usedAttempts = 2
+                    // ------------------------------------------------
+                    const completedAttempts =
+                      attempts.filter(
+                        (attempt) =>
+                          attempt.status !==
+                          "in_progress"
+                      );
 
-                  const isWriting =
-                    assessment.purpose ===
-                    "assignment";
+                    const usedAttempts =
+                      completedAttempts.length;
 
-                  return (
-                    <div
-                      key={assessment.id}
-                      className="lesson-quiz-card"
-                    >
+                    // ------------------------------------------------
+                    // Maximum attempts is reached ONLY when:
+                    //
+                    // 1. max_attempts exists
+                    // 2. completed attempts >= max
+                    // 3. there is NO in-progress attempt
+                    //
+                    // The third condition is important because
+                    // the learner must be able to resume.
+                    // ------------------------------------------------
+                    const maxAttemptsReached =
+                      assessment.max_attempts !==
+                        null &&
+                      assessment.max_attempts !==
+                        undefined &&
+                      usedAttempts >=
+                        Number(
+                          assessment.max_attempts
+                        ) &&
+                      !inProgressAttempt;
 
-                      {/* ==================================================
-                          Assessment information
-                      ================================================== */}
+                    // ------------------------------------------------
+                    // Determine assessment type
+                    // ------------------------------------------------
+                    const isQuiz =
+                      assessment.purpose ===
+                      "lesson_quiz";
 
-                      <h3>
-                        {assessment.title}
-                      </h3>
+                    const isWriting =
+                      assessment.purpose ===
+                      "assignment";
 
-                      <div className="lesson-quiz-info">
+                    return (
+                      <div
+                        key={
+                          assessment.id
+                        }
+                        className="lesson-quiz-card"
+                      >
 
-                        <p>
-                          Type:{" "}
-                          {isQuiz
-                            ? "Quiz"
-                            : isWriting
-                            ? "Writing Assignment"
-                            : assessment.purpose}
-                        </p>
+                        {/* ==================================================
+                            Assessment information
+                        ================================================== */}
 
-                        <p>
-                          Questions:{" "}
-                          {assessment.question_count}
-                        </p>
-
-                        <p>
-                          Time limit:{" "}
-                          {assessment.time_limit_seconds
-                            ? `${Math.floor(
-                                assessment.time_limit_seconds /
-                                  60
-                              )} minutes`
-                            : "No limit"}
-                        </p>
-
-                        <p>
-                          Maximum attempts:{" "}
-                          {assessment.max_attempts ??
-                            "Unlimited"}
-                        </p>
-
-                        <p>
-                          Passing score:{" "}
+                        <h3>
                           {
-                            assessment.passing_percent
+                            assessment.title
                           }
-                          %
-                        </p>
+                        </h3>
 
-                        <p>
-                          Attempts used:{" "}
-                          {attempts.length}
-                          {assessment.max_attempts !==
-                            null &&
-                          assessment.max_attempts !==
-                            undefined
-                            ? ` / ${assessment.max_attempts}`
-                            : ""}
-                        </p>
+                        <div className="lesson-quiz-info">
+
+                          <p>
+                            Type:{" "}
+                            {isQuiz
+                              ? "Quiz"
+                              : isWriting
+                              ? "Writing Assignment"
+                              : assessment.purpose}
+                          </p>
+
+                          <p>
+                            Questions:{" "}
+                            {
+                              assessment.question_count
+                            }
+                          </p>
+
+                          <p>
+                            Time limit:{" "}
+                            {assessment.time_limit_seconds
+                              ? `${Math.floor(
+                                  assessment.time_limit_seconds /
+                                    60
+                                )} minutes`
+                              : "No limit"}
+                          </p>
+
+                          <p>
+                            Maximum attempts:{" "}
+                            {assessment.max_attempts ??
+                              "Unlimited"}
+                          </p>
+
+                          <p>
+                            Passing score:{" "}
+                            {
+                              assessment.passing_percent
+                            }
+                            %
+                          </p>
+
+                          <p>
+                            Attempts used:{" "}
+                            {usedAttempts}
+
+                            {assessment.max_attempts !==
+                              null &&
+                            assessment.max_attempts !==
+                              undefined
+                              ? ` / ${assessment.max_attempts}`
+                              : ""}
+                          </p>
+
+                        </div>
+
+                        {/* ==================================================
+                            ASSESSMENT ACTION
+                        ================================================== */}
+
+                        {inProgressAttempt ? (
+
+                          /*
+                           * =================================================
+                           * CASE 1:
+                           *
+                           * There is already an unfinished attempt.
+                           *
+                           * Do NOT create another attempt.
+                           * Pass the existing attemptId to the taking page.
+                           * =================================================
+                           */
+                          <button
+                            type="button"
+                            className="lesson-quiz-button"
+                            onClick={() => {
+
+                              if (
+                                isQuiz
+                              ) {
+                                navigate(
+                                  `/courses/${courseId}/lesson/${lessonId}/quiz/${assessment.id}`,
+                                  {
+                                    state: {
+                                      backTo:
+                                        `/courses/${courseId}/${lessonId}`,
+                                      attemptId:
+                                        inProgressAttempt.id,
+                                    },
+                                  }
+                                );
+
+                                return;
+                              }
+
+                              if (
+                                isWriting
+                              ) {
+                                navigate(
+                                  `/courses/${courseId}/lesson/${lessonId}/writing/${assessment.id}`,
+                                  {
+                                    state: {
+                                      backTo:
+                                        `/courses/${courseId}/${lessonId}`,
+                                      attemptId:
+                                        inProgressAttempt.id,
+                                    },
+                                  }
+                                );
+
+                                return;
+                              }
+                            }}
+                          >
+                            {isQuiz
+                              ? "Continue Quiz"
+                              : "Continue Writing"}
+                          </button>
+
+                        ) : maxAttemptsReached ? (
+
+                          /*
+                           * =================================================
+                           * CASE 2:
+                           *
+                           * No unfinished attempt remains and
+                           * maximum attempts have been used.
+                           * =================================================
+                           */
+                          <div className="lesson-quiz-max-attempts">
+                            <p>
+                              You have
+                              reached
+                              the
+                              maximum
+                              number
+                              of
+                              attempts
+                              for
+                              this
+                              assessment.
+                            </p>
+                          </div>
+
+                        ) : (
+
+                          /*
+                           * =================================================
+                           * CASE 3:
+                           *
+                           * Learner can create a NEW attempt.
+                           * =================================================
+                           */
+                          <button
+                            type="button"
+                            className="lesson-quiz-button"
+                            onClick={() => {
+
+                              if (
+                                isQuiz
+                              ) {
+                                navigate(
+                                  `/courses/${courseId}/lesson/${lessonId}/quiz/${assessment.id}`,
+                                  {
+                                    state: {
+                                      backTo:
+                                        `/courses/${courseId}/${lessonId}`,
+                                    },
+                                  }
+                                );
+
+                                return;
+                              }
+
+                              if (
+                                isWriting
+                              ) {
+                                navigate(
+                                  `/courses/${courseId}/lesson/${lessonId}/writing/${assessment.id}`,
+                                  {
+                                    state: {
+                                      backTo:
+                                        `/courses/${courseId}/${lessonId}`,
+                                    },
+                                  }
+                                );
+
+                                return;
+                              }
+                            }}
+                          >
+                            {isQuiz
+                              ? "Take Quiz"
+                              : "Start Writing"}
+                          </button>
+                        )}
+
+                        {/* ==================================================
+                            Attempt history
+                        ================================================== */}
+
+                        {attempts.length >
+                          0 && (
+                          <div className="lesson-quiz-history">
+
+                            <h4>
+                              Attempt History
+                            </h4>
+
+                            {attempts.map(
+                              (
+                                attempt
+                              ) => (
+                                <div
+                                  key={
+                                    attempt.id
+                                  }
+                                  className="lesson-quiz-history-item"
+                                >
+
+                                  <span>
+                                    Attempt #
+                                    {
+                                      attempt.attempt_number
+                                    }
+                                  </span>
+
+                                  <span>
+                                    {attempt.status ===
+                                    "graded"
+                                      ? `${Number(
+                                          attempt.score
+                                        ).toFixed(
+                                          2
+                                        )} / ${Number(
+                                          attempt.max_points
+                                        ).toFixed(
+                                          2
+                                        )}`
+                                      : attempt.status ===
+                                        "awaiting_grading"
+                                      ? "Awaiting grading"
+                                      : attempt.status ===
+                                        "in_progress"
+                                      ? "In progress"
+                                      : attempt.status}
+                                  </span>
+
+                                </div>
+                              )
+                            )}
+
+                          </div>
+                        )}
 
                       </div>
-
-                      {/* ==================================================
-                          TAKE ASSESSMENT
-                      ================================================== */}
-
-                      {maxAttemptsReached ? (
-                        <div className="lesson-quiz-max-attempts">
-                          <p>
-                            You have reached the
-                            maximum number of
-                            attempts for this
-                            assessment.
-                          </p>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="lesson-quiz-button"
-                          onClick={() => {
-
-                            // ------------------------------------------
-                            // Quiz goes to the existing quiz page
-                            // ------------------------------------------
-                            if (isQuiz) {
-                              navigate(
-                                `/courses/${courseId}/lesson/${lessonId}/quiz/${assessment.id}`
-                              );
-
-                              return;
-                            }
-
-                            // ------------------------------------------
-                            // Writing goes to the writing page
-                            //
-                            // IMPORTANT:
-                            // Change /writing/ if your actual
-                            // Writing component uses another route.
-                            // ------------------------------------------
-                            if (isWriting) {
-                              navigate(
-  `/courses/${courseId}/lesson/${lessonId}/quiz/${assessment.id}`,
-  {
-    state: {
-      backTo: `/courses/${courseId}/${lessonId}`,
-    },
-  }
-);
-
-                              return;
-                            }
-
-                          }}
-                        >
-                          {isQuiz
-                            ? "Take Quiz"
-                            : "Submit Writing"}
-                        </button>
-                      )}
-
-                      {/* ==================================================
-                          Attempt history
-                      ================================================== */}
-
-                      {attempts.length > 0 && (
-                        <div className="lesson-quiz-history">
-
-                          <h4>
-                            Attempt History
-                          </h4>
-
-                          {attempts.map(
-                            (attempt) => (
-                              <div
-                                key={
-                                  attempt.id
-                                }
-                                className="lesson-quiz-history-item"
-                              >
-
-                                <span>
-                                  Attempt #
-                                  {
-                                    attempt.attempt_number
-                                  }
-                                </span>
-
-                                <span>
-                                  {attempt.status ===
-                                  "graded"
-                                    ? `${Number(
-                                        attempt.score
-                                      ).toFixed(
-                                        2
-                                      )} / ${Number(
-                                        attempt.max_points
-                                      ).toFixed(
-                                        2
-                                      )}`
-                                    : attempt.status}
-                                </span>
-
-                              </div>
-                            )
-                          )}
-
-                        </div>
-                      )}
-
-                    </div>
-                  );
-                })}
+                    );
+                  }
+                )}
 
               </div>
             ) : (
               <p>
-                No exercise is available for this
+                No exercise is
+                available for this
                 lesson.
               </p>
             )}
@@ -622,10 +818,14 @@ export default function Lesson() {
         {lesson.lesson_content && (
           <section className="lesson-content-section">
 
-            <h2>Lesson Content</h2>
+            <h2>
+              Lesson Content
+            </h2>
 
             <div className="lesson-content-text">
-              {lesson.lesson_content}
+              {
+                lesson.lesson_content
+              }
             </div>
 
           </section>
@@ -640,7 +840,9 @@ export default function Lesson() {
         className="lesson-comments-section"
         aria-label="Lesson comments"
       >
-        <h2>Comments</h2>
+        <h2>
+          Comments
+        </h2>
 
         <Comments comments={[]} />
       </section>

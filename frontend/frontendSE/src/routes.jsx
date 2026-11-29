@@ -30,6 +30,7 @@ import CourseManager from "./pages/Instructor/CourseManager";
 import QuizTaking from "./pages/Quizzes/QuizTaking";
 import QuizResult from "./pages/Quizzes/QuizResult";
 import AssessmentBuilder from "./pages/Instructor/AssessmentBuilder";
+import WritingTaking from "./pages/Quizzes/WritingTaking";
 
 export default function AppRoutes() {
   return (
@@ -97,6 +98,14 @@ export default function AppRoutes() {
   path="/assessments/attempts/:attemptId/result"
   element={<QuizResult></QuizResult>}
 />
+<Route
+  path="/courses/:courseId/lesson/:lessonId/writing/:assessmentId"
+  element={<WritingTaking></WritingTaking>}
+/>
+
+
+
+
 
     </Routes>
     

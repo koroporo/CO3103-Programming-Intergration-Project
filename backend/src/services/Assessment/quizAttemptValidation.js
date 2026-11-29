@@ -320,16 +320,51 @@ function validateAnswers(answers) {
   }
 
   const seenQuestions = new Set();
+
   return answers.map((answer, index) => {
-    const attemptQuestionId = positiveId(answer?.attempt_question_id, `answers[${index}].attempt_question_id`);
-    const selectedOptionId = positiveId(answer?.selected_option_id, `answers[${index}].selected_option_id`);
+    const attemptQuestionId = positiveId(
+      answer?.attempt_question_id ?? answer?.attemptQuestionId,
+      `answers[${index}].attempt_question_id`
+    );
 
     if (seenQuestions.has(attemptQuestionId)) {
-      throw createError(400, "An attempt question may only be answered once per request");
+      throw createError(
+        400,
+        "An attempt question may only be answered once per request"
+      );
     }
+
     seenQuestions.add(attemptQuestionId);
 
-    return { attemptQuestionId, selectedOptionId };
+    // --------------------------------------------------
+    // Writing / essay
+    // --------------------------------------------------
+    if (answer?.text !== undefined) {
+      if (typeof answer.text !== "string") {
+        throw createError(
+          400,
+          `answers[${index}].text must be a string`
+        );
+      }
+
+      return {
+        attemptQuestionId,
+        text: answer.text
+      };
+    }
+
+    // --------------------------------------------------
+    // MCQ
+    // --------------------------------------------------
+    const selectedOptionId = positiveId(
+      answer?.selected_option_id ?? answer?.selectedOptionId,
+      `answers[${index}].selected_option_id`
+    );
+
+    return {
+      attemptQuestionId,
+      selectedOptionId
+    };
   });
 }
 
