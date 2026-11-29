@@ -219,10 +219,15 @@ async function createAssessment(body, user) {
   const data = validateAssessmentInput(body);
 
   return withTransaction(async (client) => {
-    // 1. Verify that the lesson belongs to the selected course
+    // --------------------------------------------------
+    // 1. Verify course + lesson + instructor ownership
+    // --------------------------------------------------
+
     const lessonResult = await client.query(
-      `SELECT lessons.id, courses.id AS course_id,
-              courses.instructor_id, courses.status
+      `SELECT lessons.id,
+              courses.id AS course_id,
+              courses.instructor_id,
+              courses.status
        FROM courses
        JOIN chapters ON chapters.course_id = courses.id
        JOIN lessons ON lessons.chapter_id = chapters.id
@@ -236,13 +241,17 @@ async function createAssessment(body, user) {
       throw createError(404, "Course lesson not found");
     }
 
-    // 2. Verify that the instructor owns the course
     assertCourseOwner(lessonResult.rows[0], user);
 
-    // No lesson_skills/course_skills validation here.
-    // Questions can use any existing skill_id.
+    // --------------------------------------------------
+    // 2. Create question bank
+    // --------------------------------------------------
 
-    // 3. Create question bank
+    const bankDescription =
+      data.purpose === "lesson_quiz"
+        ? "Question bank generated for this lesson quiz"
+        : "Question bank generated for this writing assignment";
+
     const bankResult = await client.query(
       `INSERT INTO question_banks (
          owner_id,
@@ -258,13 +267,16 @@ async function createAssessment(body, user) {
         user.id,
         data.courseId,
         data.title.slice(0, 200),
-        "Question bank generated for this lesson quiz"
+        bankDescription
       ]
     );
 
     const bankId = bankResult.rows[0].id;
 
-    // 4. Create assessment
+    // --------------------------------------------------
+    // 3. Create assessment
+    // --------------------------------------------------
+
     const assessmentResult = await client.query(
       `INSERT INTO assessments (
          creator_id,
@@ -286,20 +298,22 @@ async function createAssessment(body, user) {
          $2,
          $3,
          $4,
-         'lesson_quiz',
-         'quiz',
-         'published',
-         TRUE,
          $5,
          $6,
+         'published',
+         TRUE,
          $7,
          $8,
+         $9,
+         $10,
          NOW()
        )
        RETURNING id,
                  title,
                  course_id,
                  lesson_id,
+                 purpose,
+                 response_mode,
                  status,
                  question_count,
                  time_limit_seconds,
@@ -310,6 +324,8 @@ async function createAssessment(body, user) {
         data.courseId,
         data.lessonId,
         data.title,
+        data.purpose,
+        data.responseMode,
         data.questions.length,
         data.timeLimit,
         data.maxAttempts,
@@ -319,8 +335,16 @@ async function createAssessment(body, user) {
 
     const assessment = assessmentResult.rows[0];
 
-    // 5. Create questions and options
+    // --------------------------------------------------
+    // 4. Create questions
+    // --------------------------------------------------
+
     for (const question of data.questions) {
+      const questionType =
+        data.purpose === "lesson_quiz"
+          ? "single_choice"
+          : "essay";
+
       const questionResult = await client.query(
         `INSERT INTO questions (
            question_bank_id,
@@ -339,8 +363,8 @@ async function createAssessment(body, user) {
            $2,
            $3,
            $4,
-           'single_choice',
            $5,
+           $6,
            '{}'::jsonb,
            0,
            'active',
@@ -352,56 +376,69 @@ async function createAssessment(body, user) {
           user.id,
           question.skillId,
           data.lessonId,
+          questionType,
           question.prompt
         ]
       );
 
       const questionId = questionResult.rows[0].id;
 
-      let correctOption = null;
+      // ==================================================
+      // MCQ
+      // ==================================================
 
-      // 6. Create exactly 4 options
-      for (const [index, option] of question.options.entries()) {
-        const optionResult = await client.query(
-          `INSERT INTO question_options (
-             question_id,
-             option_text,
-             is_correct,
-             position
-           )
-           VALUES ($1, $2, $3, $4)
-           RETURNING id`,
+      if (data.purpose === "lesson_quiz") {
+        let correctOption = null;
+
+        for (const [index, option] of question.options.entries()) {
+          const optionResult = await client.query(
+            `INSERT INTO question_options (
+               question_id,
+               option_text,
+               is_correct,
+               position
+             )
+             VALUES ($1, $2, $3, $4)
+             RETURNING id`,
+            [
+              questionId,
+              option.text,
+              option.isCorrect,
+              index + 1
+            ]
+          );
+
+          if (option.isCorrect) {
+            correctOption = {
+              id: String(optionResult.rows[0].id),
+              text: option.text
+            };
+          }
+        }
+
+        await client.query(
+          `UPDATE questions
+           SET answer_key = $2::jsonb
+           WHERE id = $1`,
           [
             questionId,
-            option.text,
-            option.isCorrect,
-            index + 1
+            JSON.stringify({
+              correct_option_id: correctOption.id,
+              correct_option_text: correctOption.text
+            })
           ]
         );
-
-        if (option.isCorrect) {
-          correctOption = {
-            id: String(optionResult.rows[0].id),
-            text: option.text
-          };
-        }
       }
 
-      // 7. Save the correct answer
-      await client.query(
-        `UPDATE questions
-         SET answer_key = $2::jsonb
-         WHERE id = $1`,
-        [
-          questionId,
-          JSON.stringify({
-            correct_option_id: correctOption.id,
-            correct_option_text: correctOption.text
-          })
-        ]
-      );
+      // ==================================================
+      // Link question to assessment
+      // ==================================================
 
-      // 8. Link question to assessment
+      const maxPoints =
+        data.purpose === "lesson_quiz"
+          ? 1
+          : 100;
+
       await client.query(
         `INSERT INTO assessment_questions (
            assessment_id,
@@ -409,15 +446,15 @@ async function createAssessment(body, user) {
            max_points,
            is_required
          )
-         VALUES ($1, $2, 1, TRUE)`,
+         VALUES ($1, $2, $3, TRUE)`,
         [
           assessment.id,
-          questionId
+          questionId,
+          maxPoints
         ]
       );
     }
 
-    // 9. Return created assessment
     return assessment;
   });
 }
@@ -425,21 +462,59 @@ async function createAssessment(body, user) {
 
 async function listAvailableAssessments(learnerId) {
   const result = await pool.query(
-    `SELECT assessments.id, assessments.title, assessments.course_id,
-            courses.title AS course_title, assessments.lesson_id,
-            lessons.title AS lesson_title, assessments.question_count,
-            assessments.time_limit_seconds, assessments.max_attempts,
-            assessments.passing_percent, assessments.opens_at, assessments.due_at
+    `SELECT
+       assessments.id,
+       assessments.title,
+
+       assessments.course_id,
+       courses.title AS course_title,
+
+       assessments.lesson_id,
+       lessons.title AS lesson_title,
+
+       assessments.purpose,
+       assessments.response_mode,
+
+       assessments.question_count,
+       assessments.time_limit_seconds,
+       assessments.max_attempts,
+       assessments.passing_percent,
+
+       assessments.opens_at,
+       assessments.due_at,
+
+       assessments.is_required,
+       assessments.created_at
+
      FROM assessments
-     JOIN courses ON courses.id = assessments.course_id
-     JOIN lessons ON lessons.id = assessments.lesson_id
-     JOIN enrollments ON enrollments.course_id = assessments.course_id
-                    AND enrollments.learner_id = $1
-                    AND enrollments.status = 'active'
+
+     JOIN courses
+       ON courses.id = assessments.course_id
+
+     JOIN lessons
+       ON lessons.id = assessments.lesson_id
+
+     JOIN enrollments
+       ON enrollments.course_id = assessments.course_id
+      AND enrollments.learner_id = $1
+      AND enrollments.status = 'active'
+
      WHERE assessments.status = 'published'
-       AND (assessments.opens_at IS NULL OR assessments.opens_at <= NOW())
-       AND (assessments.due_at IS NULL OR assessments.due_at > NOW())
-     ORDER BY courses.title, lessons.id, assessments.created_at DESC`,
+
+       AND (
+         assessments.opens_at IS NULL
+         OR assessments.opens_at <= NOW()
+       )
+
+       AND (
+         assessments.due_at IS NULL
+         OR assessments.due_at > NOW()
+       )
+
+     ORDER BY
+       courses.title,
+       lessons.id,
+       assessments.created_at DESC`,
     [learnerId]
   );
 

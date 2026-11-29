@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import "./QuizResult.css";
 
 export default function QuizResult() {
@@ -9,6 +9,10 @@ export default function QuizResult() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const location = useLocation();
+  const backTo =
+  location.state?.backTo || "/";
 
   useEffect(() => {
     async function fetchResult() {
@@ -55,7 +59,7 @@ export default function QuizResult() {
       <div className="quiz-result-page">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+        onClick={() => navigate(`/`)}
         >
           ← Back
         </button>
@@ -82,7 +86,7 @@ export default function QuizResult() {
       <button
         type="button"
         className="quiz-result-back-button"
-        onClick={() => navigate(-1)}
+        onClick={() => navigate(backTo)}
       >
         ← Back
       </button>
