@@ -5,17 +5,9 @@ const { positiveId } = require("../../utils/courseUltils");
 
 async function completeCourse(req, res) {
   const courseId = positiveId(req.body?.courseId, "courseId");
-  const score = Number(req.body.score);
-  if (!Number.isFinite(score) || score < 0 || score > 100) {
-    return res.status(400).json({
-      message: "Score must be a number between 0 and 100.",
-    });
-  }
-
   const result = await courseCompletionService.completeCourse({
     user: req.user,
     courseId,
-    score,
   });
   return res.json(result);
 }

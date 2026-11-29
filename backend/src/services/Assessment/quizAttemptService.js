@@ -432,11 +432,14 @@ async function listAvailableAssessments(learnerId) {
             assessments.passing_percent, assessments.opens_at, assessments.due_at
      FROM assessments
      JOIN courses ON courses.id = assessments.course_id
-     JOIN lessons ON lessons.id = assessments.lesson_id
+     LEFT JOIN lessons ON lessons.id = assessments.lesson_id
      JOIN enrollments ON enrollments.course_id = assessments.course_id
                     AND enrollments.learner_id = $1
-                    AND enrollments.status = 'active'
+                    AND (enrollments.status = 'active'
+                         OR (enrollments.status = 'completed' AND assessments.purpose = 'course_final'))
      WHERE assessments.status = 'published'
+       AND (assessments.lesson_id IS NOT NULL OR assessments.purpose = 'course_final')
+       AND (assessments.assigned_learner_id IS NULL OR assessments.assigned_learner_id = $1)
        AND (assessments.opens_at IS NULL OR assessments.opens_at <= NOW())
        AND (assessments.due_at IS NULL OR assessments.due_at > NOW())
      ORDER BY courses.title, lessons.id, assessments.created_at DESC`,
@@ -1373,12 +1376,13 @@ async function startAttempt(assessmentId, learnerId) {
                 FROM enrollments
                 WHERE learner_id = $1
                   AND course_id = $2
-                  AND status = 'active'
+                  AND (status = 'active' OR (status = 'completed' AND $3 = 'course_final'))
                 LIMIT 1
                 `,
                 [
                     learnerId,
-                    assessment.course_id
+                    assessment.course_id,
+                    assessment.purpose
                 ]
             );
 
