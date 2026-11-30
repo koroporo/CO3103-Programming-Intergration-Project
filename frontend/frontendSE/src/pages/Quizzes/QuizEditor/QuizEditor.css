@@ -15,7 +15,7 @@
     --qe-blue: #1d4ed8;
     --qe-blue-bg: #eff6ff;
 
-    min-height: 100vh;
+    min-height: calc(100vh - var(--site-header-height, 70px));
     display: flex;
     flex-direction: column;
     background: #ffffff;
@@ -149,81 +149,6 @@
 .qe-pill.orange { background: var(--qe-orange-bg); color: var(--qe-orange); }
 .qe-pill.blue { background: var(--qe-blue-bg); color: var(--qe-blue); }
 .qe-pill.grey { background: #f1f5f9; color: var(--qe-muted); }
-
-/* ================= HEADER =================
-   Cùng kích thước & màu với header của Instructor Studio / Quiz Manager */
-.qe-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    height: 64px;
-    padding: 12px 32px;
-    background: #ffffff;
-    border-bottom: 1px solid #f0f0f0;
-}
-.qe-logo {
-    font-family: Georgia, "Times New Roman", serif;
-    font-style: italic;
-    font-weight: bold;
-    font-size: 26px;
-    color: var(--qe-brand);
-    letter-spacing: -0.5px;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-.qe-header-search {
-    flex: 1;
-    min-width: 120px;
-    max-width: 480px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px 8px 14px;
-    border: 1px solid var(--qe-border);
-    border-radius: 20px;
-    color: var(--qe-muted);
-    transition: border-color 0.2s;
-}
-.qe-header-search:focus-within { border-color: var(--qe-brand); }
-.qe-header-search input { flex: 1; min-width: 0; border: none; outline: none; background: none; font-size: 14px; }
-.qe-header-right { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
-
-.qe-new-course-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border: none;
-    border-radius: 20px;
-    background: #b85450;
-    color: #ffffff;
-    font-size: 13.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-.qe-new-course-btn:hover { background: #9f423e; }
-.qe-new-course-btn svg { width: 14px; height: 14px; }
-
-.qe-bell-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px;
-    border: none;
-    border-radius: 50%;
-    background: none;
-    color: var(--qe-muted);
-    cursor: pointer;
-    flex-shrink: 0;
-}
-.qe-bell-btn:hover { background: #f1f5f9; }
-.qe-bell-btn svg { width: 22px; height: 22px; }
-
-/* Ô chứa ProfileButton: giữ nguyên kích thước, làm mốc cho menu thả xuống */
-.qe-profile-slot { position: relative; display: flex; align-items: center; flex-shrink: 0; }
 
 /* ================= SUB-HEADER ================= */
 .qe-subheader {
@@ -939,14 +864,7 @@
     .qe-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 560px) {
-    .qe-header-search { display: none; }
-    .qe-header-right { margin-left: auto; }
-}
-
 @media (max-width: 760px) {
-    .qe-header { padding: 12px 16px; gap: 12px; }
-    .qe-header-right { gap: 12px; }
     .qe-subheader { grid-template-columns: 1fr; padding: 12px 16px; }
     .qe-subheader-actions { justify-content: flex-start; flex-wrap: wrap; }
     .qe-body { grid-template-columns: minmax(0, 1fr); }

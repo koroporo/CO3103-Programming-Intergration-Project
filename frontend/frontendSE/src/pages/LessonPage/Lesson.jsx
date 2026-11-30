@@ -5,25 +5,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import Comments from "./Comments";
 import VideoLayout from "./VideoLayout";
 import SlideLayout from "./SlideLayout";
+import {
+  getCourseApiUrl,
+  getCourseAssetUrl,
+  getLessonContent,
+} from "../../services/instructorCourseManagerService";
 import "./Lesson.css";
-
-// Your backend serves lesson assets from localhost:3000.
-function getAssetUrl(url) {
-  if (!url) return "";
-
-  const normalizedUrl = url.replace(/\\/g, "/");
-
-  if (
-    normalizedUrl.startsWith("http://") ||
-    normalizedUrl.startsWith("https://")
-  ) {
-    return normalizedUrl;
-  }
-
-  return `http://localhost:3000${
-    normalizedUrl.startsWith("/") ? "" : "/"
-  }${normalizedUrl}`;
-}
 
 export default function Lesson() {
   const { courseId, lessonId } = useParams();
@@ -33,6 +20,7 @@ export default function Lesson() {
 
   const [lesson, setLesson] = useState(null);
   const [quiz, setQuiz] = useState(null);
+  const [instructorView, setInstructorView] = useState(false);
 
   // Store only attempts belonging to the quiz of this lesson.
   const [attemptHistory, setAttemptHistory] = useState([]);
@@ -49,32 +37,19 @@ export default function Lesson() {
       setLesson(null);
       setQuiz(null);
       setAttemptHistory([]);
+      setInstructorView(false);
 
       try {
         // ==========================================================
         // 1. Fetch lesson content
         // ==========================================================
-        const response = await fetch(
-          `http://localhost:3000/courses/${courseId}/lesson/${lessonId}/content`,
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            result.message || "Failed to fetch lesson content.",
-          );
-        }
+        const lessonContent = await getLessonContent(courseId, lessonId);
 
         // ==========================================================
         // 2. Fetch assessments
         // ==========================================================
         const assessmentResponse = await fetch(
-          "http://localhost:3000/assessments/",
+          getCourseApiUrl("/assessments/"),
           {
             method: "GET",
             credentials: "include",
@@ -102,10 +77,12 @@ export default function Lesson() {
         // 3. Fetch ALL attempt history
         // ==========================================================
         let lessonAttemptHistory = [];
+        const isInstructorView =
+          assessmentResult.view_mode === "instructor";
 
-        if (lessonQuiz) {
+        if (lessonQuiz && !isInstructorView) {
           const historyResponse = await fetch(
-            "http://localhost:3000/assessments/attempts/history",
+            getCourseApiUrl("/assessments/attempts/history"),
             {
               method: "GET",
               credentials: "include",
@@ -148,9 +125,10 @@ export default function Lesson() {
         // 4. Update state
         // ==========================================================
         if (!cancelled) {
-          setLesson(result.data);
+          setLesson(lessonContent);
           setQuiz(lessonQuiz || null);
           setAttemptHistory(lessonAttemptHistory);
+          setInstructorView(isInstructorView);
         }
       } catch (err) {
         if (!cancelled) {
@@ -253,18 +231,26 @@ export default function Lesson() {
           {lesson.title}
         </h1>
 
-        {course && (
+        {(course || lesson.course_title) && (
           <div className="lesson-page__instructor">
             <span className="lesson-page__avatar">
-              {course.instructor?.charAt(0) || "T"}
+              {course?.instructor?.charAt(0) || "T"}
             </span>
 
             <span>
-              Instructor: {course.instructor}
+              {course?.instructor
+                ? `Instructor: ${course.instructor}`
+                : `Course: ${lesson.course_title || course?.title}`}
             </span>
           </div>
         )}
       </header>
+
+      {lesson.status && lesson.status !== "published" && (
+        <p className="lesson-draft-preview-notice" role="status">
+          Draft preview
+        </p>
+      )}
 
       {/* ========================================================
           Lesson tabs
@@ -313,11 +299,11 @@ export default function Lesson() {
           <>
             {lesson.video ? (
               <VideoLayout
-                videoThumbnail={getAssetUrl(
+                videoThumbnail={getCourseAssetUrl(
                   course?.thumbnail ||
                     course?.image,
                 )}
-                videourl={getAssetUrl(
+                videourl={getCourseAssetUrl(
                   lesson.video.video_url,
                 )}
               />
@@ -345,9 +331,10 @@ export default function Lesson() {
 
                   {material.resource_url && (
                     <SlideLayout
-                      slide={getAssetUrl(
+                      slide={getCourseAssetUrl(
                         material.resource_url,
                       )}
+                      title={material.title}
                     />
                   )}
                 </div>
@@ -403,10 +390,17 @@ export default function Lesson() {
                   </p>
                 </div>
 
+                {instructorView && (
+                  <p className="lesson-quiz-preview-notice">
+                    Instructor preview. Quiz attempts and learner history are
+                    available to learners only.
+                  </p>
+                )}
+
                 {/* ==================================================
                     Take quiz / maximum attempts
                 ================================================== */}
-                {maxAttemptsReached ? (
+                {instructorView ? null : maxAttemptsReached ? (
                   <div className="lesson-quiz-max-attempts">
                     <p>
                       You have reached the maximum

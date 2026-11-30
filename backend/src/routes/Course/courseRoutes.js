@@ -29,6 +29,13 @@ const upload = multer({
   storage,
   limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
 });
+const videoUpload = multer({
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (req, file, callback) => {
+    callback(null, file.mimetype.startsWith("video/"));
+  },
+});
 
 // Search courses
 router.get("/search", courseController.searchCourses);
@@ -62,12 +69,40 @@ router.patch(
   authorizeRoles("instructor"),
   courseController.publishCourse
 );
+router.patch(
+  "/:courseId",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.updateCourse
+);
 //publich lesson
 router.patch(
   "/lesson/:lessonId/publish",
   authenticate,
   authorizeRoles("instructor"),
   courseController.publishLesson
+);
+router.patch(
+  "/lesson/:lessonId",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.updateLesson
+);
+router.patch(
+  "/lesson/:lessonId/video",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
+  videoUpload.single("video"),
+  courseController.updateLessonVideo
+);
+router.patch(
+  "/lesson/:lessonId/material/:materialId",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
+  upload.single("material"),
+  courseController.updateLessonMaterial
 );
 
 // GET one course: GET /api/courses/details/:id
@@ -158,6 +193,8 @@ router.post(
   "/lesson/:lessonId/video",
   authenticate,
   authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
+  videoUpload.single("video"),
   courseController.createLessonVideo,
 );
 //post material
@@ -165,6 +202,7 @@ router.post(
   "/lesson/:lessonId/material",
   authenticate,
   authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
   upload.single("material"),
   courseController.createLessonMaterial,
 );

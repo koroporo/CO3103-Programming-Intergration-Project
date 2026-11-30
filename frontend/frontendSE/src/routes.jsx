@@ -7,7 +7,6 @@ import Notifications from "./pages/ProfilePage/Notifications";
 import ApplyInstructor from "./pages/ProfilePage/ApplyInstructor";
 import LoginPage from "./pages/Loginpage/Loginpage";
 import Signuppage from "./pages/Loginpage/Signuppage";
-import Header from "./components/Homepage/Header";
 import HomePage from "./pages/Homepage/HomePage";
 import CustomizePage from "./pages/Loginpage/Customizepage";
 // import CourseDetail from "./pages/Courses (unused)/CourseDetails";
@@ -27,79 +26,65 @@ import QuizBuilder from "./pages/Quizzes/QuizBuilder/QuizBuilder";
 import QuizEditor from "./pages/Quizzes/QuizEditor/QuizEditor";
 import CourseGeneralInfo from "./pages/Instructor/CourseGeneralInfo";
 import CourseManager from "./pages/Instructor/CourseManager";
+import CourseEdit from "./pages/Instructor/CourseEdit";
+import LessonEdit from "./pages/Instructor/LessonEdit";
 import LessonQuizBuilder from "./pages/Instructor/LessonQuizBuilder";
 import QuizTaking from "./pages/Quizzes/QuizTaking";
 import QuizResult from "./pages/Quizzes/QuizResult";
+import SiteLayout from "./layouts/SiteLayout";
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/my-account" element={<MyAccount />} />
-      <Route path="/history" element={<History />} />
-      <Route path="/notifications" element={<Notifications />} />
-      <Route path="/admin-board" element={<AdminLayout></AdminLayout>}/>
-      <Route
-        path="/apply-instructor"
-        element={<ApplyInstructor></ApplyInstructor>}
-      ></Route>
       <Route path="/login-page" element={<LoginPage></LoginPage>}></Route>
       <Route path="/signup" element={<Signuppage></Signuppage>}></Route>
-      <Route
-        path="/courses"
-        element={
-          <>
-            <Header></Header>
-            <SearchResultsPage></SearchResultsPage>
-          </>
-        }
-      ></Route>
-      <Route
-        path="/"
-        element={
-          <>
-            <Header></Header>
-            <HomePage></HomePage>
-          </>
-        }
-      ></Route>
-      
-      <Route
-        path="/customize"
-        element={<CustomizePage></CustomizePage>}
-      ></Route>
+      <Route path="/customize" element={<CustomizePage></CustomizePage>}></Route>
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/forgot-password" element={<ForgotPassword></ForgotPassword>}></Route>
-      <Route path="/my-courses" element={<MyCourses></MyCourses>}></Route>
-      {/* <Route
-        path="/courses/details/:id"
-        element={<CourseDetail></CourseDetail>}
-      /> */}
-      <Route path="/courses/:courseId" element={<><Header></Header><Course/></>}></Route>
-      <Route path="/courses/:courseId/:lessonId" element={<><Header></Header><Lesson/></>}></Route>
-      <Route path="/instructor-studio" element={<InstructorStudio />} />
-      <Route path="/quiz-manager" element={<QuizManager />} />
-      <Route path="/assessments" element={<AssessmentPage />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      {/* <Route path="/course-1" element={<Course_1 />} /> */}
-      <Route path="/quiz-builder" element={<QuizBuilder />} />
-      <Route path="/quiz-editor/:quizId" element={<QuizEditor />} />
-      <Route path="/general-Info" element={<CourseGeneralInfo></CourseGeneralInfo>}></Route>
-      <Route
-    path="/course-manager/:courseId"
-    element={<CourseManager></CourseManager>}
-/>
-<Route path="/course-manager/:courseId/lesson/:lessonId/quiz/create" element={<LessonQuizBuilder></LessonQuizBuilder>}></Route>
-<Route
-  path="/courses/:courseId/lesson/:lessonId/quiz/:assessmentId"
-  element={<QuizTaking></QuizTaking>}
-/>
-<Route
-  path="/assessments/attempts/:attemptId/result"
-  element={<QuizResult></QuizResult>}
-/>
 
+      <Route element={<SiteLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/courses" element={<SearchResultsPage />} />
+        <Route path="/courses/:courseId" element={<Course />} />
+        <Route path="/courses/:courseId/:lessonId" element={<Lesson />} />
+        <Route path="/my-account" element={<MyAccount />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/my-courses" element={<MyCourses />} />
+        <Route path="/apply-instructor" element={<ApplyInstructor />} />
+        <Route path="/assessments" element={<AssessmentPage />} />
+        <Route
+          path="/courses/:courseId/lesson/:lessonId/quiz/:assessmentId"
+          element={<QuizTaking />}
+        />
+        <Route
+          path="/assessments/attempts/:attemptId/result"
+          element={<QuizResult />}
+        />
+      </Route>
+
+      <Route element={<SiteLayout variant="instructor" />}>
+        <Route path="/instructor-studio" element={<InstructorStudio />} />
+        <Route path="/quiz-manager" element={<QuizManager />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/quiz-builder" element={<QuizBuilder />} />
+        <Route path="/quiz-editor/:quizId" element={<QuizEditor />} />
+        <Route path="/general-Info" element={<CourseGeneralInfo />} />
+        <Route path="/course-manager/:courseId" element={<CourseManager />} />
+        <Route path="/course/:courseId/edit" element={<CourseEdit />} />
+        <Route
+          path="/course-manager/:courseId/lesson/:lessonId/edit"
+          element={<LessonEdit />}
+        />
+        <Route
+          path="/course-manager/:courseId/lesson/:lessonId/quiz/create"
+          element={<LessonQuizBuilder />}
+        />
+      </Route>
+
+      <Route element={<SiteLayout variant="admin" />}>
+        <Route path="/admin-board" element={<AdminLayout />} />
+      </Route>
     </Routes>
-    
-    
   );
 }

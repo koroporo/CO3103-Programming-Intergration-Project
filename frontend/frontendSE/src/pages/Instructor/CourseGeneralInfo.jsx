@@ -1,6 +1,5 @@
 import { useState } from "react";
 import "./CourseGeneralInfo.css";
-import Header from "../../components/Homepage/Header";
 import { useNavigate } from "react-router-dom";
 
 function CourseGeneralInfo() {
@@ -218,8 +217,6 @@ function CourseGeneralInfo() {
 
   return (
     <div className="course-general-page">
-      <Header />
-
       <main className="course-general-container">
         <div className="page-header">
           <div>

@@ -150,12 +150,67 @@ function validateCourse(body) {
     expected_output_skills: body.expected_output_skills || []
   };
 }
+
+function validateCourseUpdate(body) {
+  validateBody(body);
+
+  const allowedFields = new Set([
+    "category_id",
+    "title",
+    "slug",
+    "description",
+    "prerequisite_text",
+    "thumbnail_url",
+  ]);
+  const unsupportedFields = Object.keys(body).filter(
+    (field) => !allowedFields.has(field),
+  );
+  if (unsupportedFields.length > 0) {
+    throw createError(
+      400,
+      `Unsupported course field(s): ${unsupportedFields.join(", ")}`,
+    );
+  }
+  if (Object.keys(body).length === 0) {
+    throw createError(400, "At least one course field must be provided");
+  }
+
+  const data = {};
+  if (body.category_id !== undefined) {
+    data.category_id = positiveId(body.category_id, "category_id");
+  }
+  if (body.title !== undefined) {
+    data.title = requiredText(body.title, "title", 250);
+    data.slug = courseSlug(undefined, data.title);
+  }
+  if (body.slug !== undefined) {
+    data.slug = courseSlug(body.slug);
+  }
+  if (body.description !== undefined) {
+    data.description = requiredText(body.description, "description");
+  }
+  if (body.prerequisite_text !== undefined) {
+    data.prerequisite_text = optionalText(
+      body.prerequisite_text,
+      "prerequisite_text",
+    );
+  }
+  if (body.thumbnail_url !== undefined) {
+    data.thumbnail_url = resourceLocation(body.thumbnail_url, "thumbnail_url");
+  }
+
+  return data;
+}
+
 function validateChapter(body) {
   validateBody(body);
   return {
     course_id: positiveId(body.course_id, "course_id"),
     title: requiredText(body.title, "title", 250),
-    position: positiveInteger(body.position, "position")
+    position:
+      body.position === undefined
+        ? undefined
+        : positiveInteger(body.position, "position")
   };
 }
 
@@ -194,6 +249,40 @@ function validateLesson(body) {
     chapter_id: Number(body.chapter_id),
     title: body.title.trim(),
   };
+}
+
+function validateLessonUpdate(body) {
+  validateBody(body);
+
+  const allowedFields = new Set(["title", "lesson_content"]);
+  const unsupportedFields = Object.keys(body).filter(
+    (field) => !allowedFields.has(field),
+  );
+  if (unsupportedFields.length > 0) {
+    throw createError(
+      400,
+      `Unsupported lesson field(s): ${unsupportedFields.join(", ")}`,
+    );
+  }
+  if (Object.keys(body).length === 0) {
+    throw createError(400, "At least one lesson field must be provided");
+  }
+
+  const data = {};
+  if (body.title !== undefined) {
+    data.title = requiredText(body.title, "title", 250);
+  }
+  if (body.lesson_content !== undefined) {
+    if (
+      body.lesson_content !== null &&
+      typeof body.lesson_content !== "string"
+    ) {
+      throw createError(400, "lesson_content must be a string or null");
+    }
+    data.lesson_content = body.lesson_content;
+  }
+
+  return data;
 }
 
 function validateMaterial(body) {
@@ -252,8 +341,10 @@ module.exports = {
   validateBody,
   positiveId,
   validateCourse,
+  validateCourseUpdate,
   validateChapter,
   validateLesson,
+  validateLessonUpdate,
   validateMaterial,
   assertCourseOwner
 };

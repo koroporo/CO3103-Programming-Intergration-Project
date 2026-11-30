@@ -3,8 +3,10 @@ const courseModel = require("../../models/Course/courseModels");
 const {
   createError,
   validateCourse,
+  validateCourseUpdate,
   validateChapter,
   validateLesson,
+  validateLessonUpdate,
   validateMaterial,
   assertCourseOwner,
 } = require("../../utils/courseUltils");
@@ -136,6 +138,37 @@ async function createCourse(body, user) {
   return createdCourse;
 }
 
+async function updateCourse(id, body, user) {
+  const courseId = positiveId(id, "course_id");
+  const data = validateCourseUpdate(body);
+  const course = await courseModel.findCourseById(courseId);
+
+  if (!course) {
+    throw createError(404, "Course not found");
+  }
+  if (String(course.instructor_id) !== String(user.id)) {
+    throw createError(403, "You can only edit your own course");
+  }
+
+  if (data.category_id !== undefined) {
+    const category = await courseModel.findCategoryById(data.category_id);
+    if (!category) {
+      throw createError(404, "Category not found");
+    }
+  }
+
+  const updatedCourse = await courseModel.updateCourse(
+    data,
+    courseId,
+    user.id,
+  );
+  if (!updatedCourse) {
+    throw createError(404, "Course not found");
+  }
+
+  return updatedCourse;
+}
+
 async function createChapter(body, user) {
   const data = validateChapter(body);
 
@@ -166,6 +199,120 @@ async function createLesson(body, user) {
     await courseModel.createLesson(lessonData);
 
   return createdLesson;
+}
+
+async function getOwnedLesson(id, user) {
+  const lessonId = positiveId(id, "lesson_id");
+  const lesson = await courseModel.findLessonById(lessonId);
+
+  if (!lesson) {
+    throw createError(404, "Lesson not found");
+  }
+  if (String(lesson.instructor_id) !== String(user.id)) {
+    throw createError(403, "You can only edit lessons in your own courses");
+  }
+
+  return { lessonId, lesson };
+}
+
+async function updateLesson(id, body, user) {
+  const data = validateLessonUpdate(body);
+  const { lessonId } = await getOwnedLesson(id, user);
+
+  const updatedLesson = await courseModel.updateLesson(
+    data,
+    lessonId,
+    user.id,
+  );
+  if (!updatedLesson) {
+    throw createError(404, "Lesson not found");
+  }
+
+  return updatedLesson;
+}
+
+function validateVideoDetails(durationValue, file) {
+  const duration =
+    typeof durationValue === "string" && /^\d+$/.test(durationValue)
+      ? Number(durationValue)
+      : durationValue;
+  if (
+    !Number.isSafeInteger(duration) ||
+    duration < 1 ||
+    duration > 2147483647
+  ) {
+    throw createError(400, "Video duration must be a positive whole number");
+  }
+  if (!file?.filename || !file.mimetype?.startsWith("video/")) {
+    throw createError(400, "A valid video file is required");
+  }
+
+  return {
+    video_url: `uploads/materials/${file.filename}`,
+    duration_seconds: duration,
+  };
+}
+
+async function createLessonVideo(id, durationValue, file, user) {
+  const { lessonId } = await getOwnedLesson(id, user);
+  const data = validateVideoDetails(durationValue, file);
+  const existingVideo = await courseModel.findVideoByLessonId(lessonId);
+
+  if (existingVideo) {
+    throw createError(409, "This lesson already has a video");
+  }
+
+  const video = await courseModel.createLessonVideo(
+    data,
+    lessonId,
+    user.id,
+  );
+  if (!video) {
+    throw createError(404, "Lesson not found");
+  }
+
+  return video;
+}
+
+async function updateLessonVideo(id, durationValue, file, user) {
+  const { lessonId } = await getOwnedLesson(id, user);
+  const data = validateVideoDetails(durationValue, file);
+  const video = await courseModel.updateLessonVideo(
+    data,
+    lessonId,
+    user.id,
+  );
+  if (!video) {
+    throw createError(404, "Lesson not found");
+  }
+
+  return video;
+}
+
+async function updateLessonMaterial(id, materialId, file, user) {
+  const { lessonId } = await getOwnedLesson(id, user);
+  const validMaterialId = positiveId(materialId, "material_id");
+
+  if (!file?.filename) {
+    throw createError(400, "Material file is required");
+  }
+
+  const materials = await courseModel.findMaterialsByLessonId(lessonId);
+  if (!materials.some((material) => String(material.id) === validMaterialId)) {
+    throw createError(404, "Lesson material not found");
+  }
+
+  const material = await courseModel.updateLessonMaterial(
+    lessonId,
+    validMaterialId,
+    file,
+    user.id,
+  );
+  if (!material) {
+    throw createError(404, "Lesson material not found");
+  }
+
+  return material;
 }
 
 async function createMaterial(body, user) {
@@ -265,7 +412,7 @@ async function getMaterial(id) {
   return material;
 }
 
-async function getLessonContent(courseId, id) {
+async function getLessonContent(courseId, id, user) {
   const validCourseId = positiveId(courseId, "course_id");
   const lessonId = positiveId(id, "lesson_id");
 
@@ -279,6 +426,13 @@ async function getLessonContent(courseId, id) {
       404,
       "Lesson not found in the specified course",
     );
+  }
+  if (
+    user?.role === "instructor" &&
+    String(lesson.instructor_id) !== String(user.id) &&
+    (lesson.course_status !== "published" || lesson.status !== "published")
+  ) {
+    throw createError(404, "Lesson not found in the specified course");
   }
 
   const [video, materials, writingAssignments] = await Promise.all([
@@ -305,8 +459,13 @@ module.exports = {
   getMaterial,
   searchCourses,
   createCourse,
+  updateCourse,
   createChapter,
   createLesson,
+  updateLesson,
+  createLessonVideo,
+  updateLessonVideo,
+  updateLessonMaterial,
   createMaterial,
   getLessonContent,
 };

@@ -1,10 +1,16 @@
+sudo 
+
 ## setup backend (phải ở folder backend)
+
 cd backend
 npm install
+
 ## setup frontend (phải ở trong frontendSE)
+
 cd frontend
 cd frontendSE
 npm install
+
 ## Setup backend (phải ở folder backend)
 
 ```powershell
@@ -14,10 +20,11 @@ npm start
 ```
 
 ## Stop postgres database
+
 Stop-Service postgresql-x64-18
 
-
 ## setup database (phải ở folder CO3101-Programming-Intergration-Project nha)
+
 Chạy ở folder gốc của project:
 
 ```powershell
@@ -25,47 +32,65 @@ docker compose up -d
 ```
 
 ## set up cho migration (ở trong folder backend)(nếu file chạy docker mọi người làm y chang thì chạy những lệnh ở dưới)
-nếu có khác thì phải sửa thành $env:DATABASE_URL="postgres://<password>:postgre@localhost:5432/english_platform"
+
+nếu có khác thì phải sửa thành $env:DATABASE_URL="postgres://<password></password>:postgre@localhost:5432/english_platform"
+
 ## seed database
+
 $env:DATABASE_URL="postgres://postgres:postgres@localhost:5432/english_platform"
 npx node-pg-migrate up --migrations-dir .\database\seed (dùng để seed data cho database)
 npx node-pg-migrate down --migrations-dir .\database\seed (xóa hết những data đã seed)
 
-## IMPORTANT!!!!
-### CHẠY CÁC LỆNH LIÊN QUAN TỚI MIGRATION DATABASE
-chạy ở folder root
-<<<<<<< HEAD
-Get-Content database/migrations/20261124_add_lesson_content.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-=======
-Get-Content database/migrations/20261127_attempt_question_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
->>>>>>> quiz-on-temp
-                                |
-                                |
-                                tên file cần chạy, chỗ này thì type ra hết những file nằm trong database/migrations luôn
-Get-Content database/migrations/20261015_add_target_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261016_set_default_learner_role.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261025_reset_and_seed_course.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261026_seed_chapters_and_lesson.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261115_modify_prerequisite.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261810_add_user_data.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261127_attempt_question_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-Get-Content database/migrations/20261127_lesson_skill_id.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+## Apply a database migration
 
+Run these commands from the project root (the folder containing `docker-compose.yml`). Start the database first if it is not already running:
 
+```bash
+docker compose up -d
+```
 
-## migrate database
-Get-Content database/migrations/20261015_add_target_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
-## verify migration
-docker exec -it english_platform_db psql -U postgres -d english_platform 
+Choose the command for your shell below. The PowerShell and Bash examples apply the same migration; use only the version for your shell and replace the example filename with the migration you intend to apply.
+
+### Windows PowerShell
+
+```powershell
+Get-Content .\database\migrations\20261127_attempt_question_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+```
+
+### Linux, macOS, or Git Bash (VM)
+
+```bash
+sudo docker compose exec -T postgres psql -U postgres -d english_platform < database/migrations/20261127_attempt_question_skill.sql
+```
+
+### To see available migration files:
+
+```bash
+# Linux, macOS, or Git Bash
+ls database/migrations/*.sql
+```
+
+```powershell
+# Windows PowerShell
+Get-ChildItem .\database\migrations\*.sql
+```
+
+To verify a migration, for example:
+
+```bash
 docker compose exec postgres psql -U postgres -d english_platform -c "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'accounts' AND column_name = 'target_skill';"
+```
 
 ## API tài khoản
 
 ### test sql
+
 docker exec -it english_platform_db psql -U postgres -d english_platform
 
 ## để send request -> phải tải VSCode extension REST client
+
 ## fix lỗi bị error do sai password của docker postgre
+
 -> do postgresql của máy chạy song song với docker postgresql trên cùng port 5432, vào window powershell với quyền admin chạy lệnh
 Get-Service *postgres* (check xem window postgresql có đang chạy không Stopped, Running)
 Stop-Service postgresql-x64-18

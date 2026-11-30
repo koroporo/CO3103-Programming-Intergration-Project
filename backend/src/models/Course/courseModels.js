@@ -100,6 +100,27 @@ async function findCourseById(id) {
   return result.rows[0];
 }
 
+// PATCH: Update editable course details for the owning instructor.
+async function updateCourse(data, courseId, instructorId) {
+  const fields = Object.keys(data);
+  const assignments = fields.map(
+    (field, index) => `${field} = $${index + 1}`,
+  );
+  const values = fields.map((field) => data[field]);
+  values.push(courseId, instructorId);
+
+  const result = await pool.query(
+    `UPDATE courses
+     SET ${assignments.join(", ")}, updated_at = NOW()
+     WHERE id = $${values.length - 1}
+       AND instructor_id = $${values.length}
+     RETURNING *`,
+    values,
+  );
+
+  return result.rows[0];
+}
+
 // Shared: Find a course through a chapter ID.
 // Useful for authorization and chapter-related operations.
 async function findCourseByChapterId(id) {
@@ -345,13 +366,26 @@ async function createCourse(data, instructorId) {
 
 // POST: Create a chapter.
 async function createChapter(data) {
+  let position = data.position;
+  if (position === undefined) {
+    const positionResult = await pool.query(
+      `
+        SELECT COALESCE(MAX(position), 0) + 1 AS position
+        FROM chapters
+        WHERE course_id = $1
+      `,
+      [data.course_id],
+    );
+    position = positionResult.rows[0].position;
+  }
+
   const sql = `
     INSERT INTO chapters (course_id, title, position)
     VALUES ($1, $2, $3)
     RETURNING *
   `;
 
-  const values = [data.course_id, data.title, data.position];
+  const values = [data.course_id, data.title, position];
 
   const result = await pool.query(sql, values);
   return result.rows[0];
@@ -400,6 +434,107 @@ async function createLesson(data) {
   ];
 
   const result = await pool.query(sql, values);
+
+  return result.rows[0];
+}
+
+async function createLessonVideo(data, lessonId, instructorId) {
+  const result = await pool.query(
+    `INSERT INTO videos (lesson_id, video_url, duration_seconds, created_at)
+     SELECT $1, $2, $3, NOW()
+     WHERE EXISTS (
+       SELECT 1
+       FROM lessons
+       JOIN chapters ON chapters.id = lessons.chapter_id
+       JOIN courses ON courses.id = chapters.course_id
+       WHERE lessons.id = $1 AND courses.instructor_id = $4
+     )
+     RETURNING *`,
+    [lessonId, data.video_url, data.duration_seconds, instructorId],
+  );
+
+  return result.rows[0];
+}
+
+async function updateLessonVideo(data, lessonId, instructorId) {
+  const result = await pool.query(
+    `INSERT INTO videos (lesson_id, video_url, duration_seconds, created_at)
+     SELECT $1, $2, $3, NOW()
+     WHERE EXISTS (
+       SELECT 1
+       FROM lessons
+       JOIN chapters ON chapters.id = lessons.chapter_id
+       JOIN courses ON courses.id = chapters.course_id
+       WHERE lessons.id = $1 AND courses.instructor_id = $4
+     )
+     ON CONFLICT (lesson_id)
+     DO UPDATE SET
+       video_url = EXCLUDED.video_url,
+       duration_seconds = EXCLUDED.duration_seconds
+     RETURNING *`,
+    [lessonId, data.video_url, data.duration_seconds, instructorId],
+  );
+
+  return result.rows[0];
+}
+
+async function updateLessonMaterial(
+  lessonId,
+  materialId,
+  file,
+  instructorId,
+) {
+  const result = await pool.query(
+    `UPDATE lesson_materials
+     SET title = $3,
+         material_type = 'file',
+         resource_url = $4,
+         text_content = NULL,
+         mime_type = $5,
+         duration_seconds = NULL
+     WHERE id = $1
+       AND lesson_id = $2
+       AND EXISTS (
+         SELECT 1
+         FROM lessons
+         JOIN chapters ON chapters.id = lessons.chapter_id
+         JOIN courses ON courses.id = chapters.course_id
+         WHERE lessons.id = $2 AND courses.instructor_id = $6
+       )
+     RETURNING *`,
+    [
+      materialId,
+      lessonId,
+      file.originalname,
+      `uploads/materials/${file.filename}`,
+      file.mimetype,
+      instructorId,
+    ],
+  );
+
+  return result.rows[0];
+}
+
+// PATCH: Update lesson details only when the caller owns the parent course.
+async function updateLesson(data, lessonId, instructorId) {
+  const fields = Object.keys(data);
+  const assignments = fields.map(
+    (field, index) => `${field} = $${index + 1}`,
+  );
+  const values = fields.map((field) => data[field]);
+  values.push(lessonId, instructorId);
+
+  const result = await pool.query(
+    `UPDATE lessons
+     SET ${assignments.join(", ")}, updated_at = NOW()
+     FROM chapters
+     JOIN courses ON courses.id = chapters.course_id
+     WHERE lessons.id = $${values.length - 1}
+       AND lessons.chapter_id = chapters.id
+       AND courses.instructor_id = $${values.length}
+     RETURNING lessons.*`,
+    values,
+  );
 
   return result.rows[0];
 }
@@ -514,6 +649,7 @@ async function findLessonById(id) {
       chapters.title AS chapter_title,
       courses.id AS course_id,
       courses.title AS course_title,
+      courses.instructor_id AS instructor_id,
       courses.thumbnail_url AS thumbnail_url
     FROM lessons
     JOIN chapters ON chapters.id = lessons.chapter_id
@@ -581,6 +717,8 @@ async function findLessonByIdAndCourseId(lessonId, courseId) {
        chapters.title AS chapter_title,
        courses.id AS course_id,
        courses.title AS course_title,
+       courses.instructor_id AS instructor_id,
+       courses.status AS course_status,
        courses.thumbnail_url AS thumbnail_url
      FROM lessons
      JOIN chapters ON chapters.id = lessons.chapter_id
@@ -628,6 +766,7 @@ module.exports = {
   searchPublishedCourses,
   findCategoryById,
   findCourseById,
+  updateCourse,
   findCourseByChapterId,
   findCourseByLessonId,
 
@@ -635,6 +774,10 @@ module.exports = {
   createCourse,
   createChapter,
   createLesson,
+  createLessonVideo,
+  updateLessonVideo,
+  updateLesson,
+  updateLessonMaterial,
   createMaterial,
 
   // Enrollment queries

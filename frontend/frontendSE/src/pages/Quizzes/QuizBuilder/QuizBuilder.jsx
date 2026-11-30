@@ -8,7 +8,6 @@ export default function QuizBuilder() {
     const navigate = useNavigate();
     const [testTitle, setTestTitle] = useState("Untitled IELTS test");
     const [isEditingTitle, setIsEditingTitle] = useState(false);
-    const [searchQuery, setSearchQuery] = useState("");
 
     // State chọn các kỹ năng trong đề thi
     const [selectedSkills, setSelectedSkills] = useState(["listening", "reading", "writing", "speaking"]);
@@ -37,51 +36,6 @@ export default function QuizBuilder() {
 
     return (
         <div className="quiz-builder-container">
-            {/* ================= HEADER BAR ================= */}
-            <header className="builder-header">
-                <div className="header-left">
-                    <span 
-                        className="logo-text" 
-                        onClick={() => navigate("/instructor-studio")}
-                        title="Trở về Instructor Studio"
-                    >
-                        ieltstrainer
-                    </span>
-                </div>
-
-                <div className="header-search">
-                    <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    <input 
-                        type="text" 
-                        placeholder="Search" 
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-
-                <div className="header-right">
-                    <button className="new-course-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                        New Course
-                    </button>
-
-                    <button className="icon-btn bell-btn" aria-label="Notifications">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                        </svg>
-                    </button>
-
-                    <div className="avatar-circle" onClick={() => navigate("/my-account")}></div>
-                </div>
-            </header>
-
             {/* ================= SUB-HEADER (TITLE & STATUS) ================= */}
             <div className="builder-subheader">
                 <div className="title-section">

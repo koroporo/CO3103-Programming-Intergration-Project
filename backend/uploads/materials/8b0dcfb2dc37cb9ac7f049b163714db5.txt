@@ -1,0 +1,559 @@
+!======================================================================
+! TVI - Phase 5 STAGE A: WAN links, eBGP, iBGP, default route, NAT/PAT
+! ASNs: HCMC 1 | HN 2 | DN 3 | ISP1 11 | ISP2 12.   Path preference: ISP1 (local-pref 200) over ISP2 (100).
+! Order: 1) both ISP routers  2) HCMC edges  3) HN edges  4) DN edges.
+! Edges already have Day-0 from earlier phases, so only the ISPs get a Day-0 chunk here.
+! Paste ONE CHUNK at a time, then type 'write memory' yourself and confirm [OK].
+! Assumed ISP ports: Gi0/0 = NAT cloud, Gi0/1 = HN, Gi0/2 = HCMC, Gi0/3 = DN. Check against GNS3.
+! IPv4 only for now (WAN IPv6 is still TBD in the IP plan).
+!======================================================================
+!======================================================================
+! ISP1-WAN-RTR01  (AS 11)
+!======================================================================
+! ---- CHUNK 1: Day-0 ----
+enable
+configure terminal
+hostname ISP1-WAN-RTR01
+ip domain-name tvi.lab
+no ip domain-lookup
+service timestamps log datetime msec
+service password-encryption
+enable secret Cisco123!
+username admin privilege 15 secret Cisco123!
+crypto key generate rsa modulus 2048
+ip ssh version 2
+no ip http server
+no ip http secure-server
+line con 0
+ logging synchronous
+ exec-timeout 0 0
+line vty 0 4
+ transport input ssh
+ login local
+ logging synchronous
+banner motd ^C Unauthorized access to TVI Corporate Infrastructure is prohibited. ^C
+end
+write memory
+
+! ---- CHUNK 2: Interfaces + NAT toward the cloud ----
+configure terminal
+ip cef
+!
+interface Loopback0
+ ip address 10.255.255.1 255.255.255.255
+!
+interface GigabitEthernet0/1
+ description To HN-EDGE-RTR01 Gi0/1
+ ip address 10.255.1.5 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description To HCMC-EDGE-RTR01 Gi0/1
+ ip address 10.255.1.1 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+interface GigabitEthernet0/3
+ description To DN-EDGE-RTR01 Gi0/1
+ ip address 10.255.1.9 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ description To NAT cloud (internet)
+ ip address dhcp
+ ip nat outside
+ no shutdown
+!
+ip access-list extended NAT-INET
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/0 overload
+end
+write memory
+
+! ---- CHUNK 3: BGP (eBGP to the three sites) ----
+configure terminal
+ip prefix-list FROM-HCMC  permit 10.1.0.0/16
+ip prefix-list FROM-HN  permit 10.2.0.0/16
+ip prefix-list FROM-DN  permit 10.3.0.0/16
+!
+router bgp 11
+ bgp router-id 10.255.255.1
+ bgp log-neighbor-changes
+ neighbor 10.255.1.2 remote-as 1
+ neighbor 10.255.1.2 description HCMC-EDGE-RTR01
+ neighbor 10.255.1.2 timers 10 30
+ neighbor 10.255.1.6 remote-as 2
+ neighbor 10.255.1.6 description HN-EDGE-RTR01
+ neighbor 10.255.1.6 timers 10 30
+ neighbor 10.255.1.10 remote-as 3
+ neighbor 10.255.1.10 description DN-EDGE-RTR01
+ neighbor 10.255.1.10 timers 10 30
+ address-family ipv4
+  neighbor 10.255.1.2 activate
+  neighbor 10.255.1.2 default-originate
+  neighbor 10.255.1.2 prefix-list FROM-HCMC in
+  neighbor 10.255.1.6 activate
+  neighbor 10.255.1.6 default-originate
+  neighbor 10.255.1.6 prefix-list FROM-HN in
+  neighbor 10.255.1.10 activate
+  neighbor 10.255.1.10 default-originate
+  neighbor 10.255.1.10 prefix-list FROM-DN in
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! ISP2-WAN-RTR01  (AS 12)
+!======================================================================
+! ---- CHUNK 1: Day-0 ----
+enable
+configure terminal
+hostname ISP2-WAN-RTR01
+ip domain-name tvi.lab
+no ip domain-lookup
+service timestamps log datetime msec
+service password-encryption
+enable secret Cisco123!
+username admin privilege 15 secret Cisco123!
+crypto key generate rsa modulus 2048
+ip ssh version 2
+no ip http server
+no ip http secure-server
+line con 0
+ logging synchronous
+ exec-timeout 0 0
+line vty 0 4
+ transport input ssh
+ login local
+ logging synchronous
+banner motd ^C Unauthorized access to TVI Corporate Infrastructure is prohibited. ^C
+end
+write memory
+
+! ---- CHUNK 2: Interfaces + NAT toward the cloud ----
+configure terminal
+ip cef
+!
+interface Loopback0
+ ip address 10.255.255.2 255.255.255.255
+!
+interface GigabitEthernet0/1
+ description To HN-EDGE-RTR02 Gi0/1
+ ip address 10.255.2.5 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description To HCMC-EDGE-RTR02 Gi0/1
+ ip address 10.255.2.1 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+interface GigabitEthernet0/3
+ description To DN-EDGE-RTR02 Gi0/1
+ ip address 10.255.2.9 255.255.255.252
+ ip nat inside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ description To NAT cloud (internet)
+ ip address dhcp
+ ip nat outside
+ no shutdown
+!
+ip access-list extended NAT-INET
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/0 overload
+end
+write memory
+
+! ---- CHUNK 3: BGP (eBGP to the three sites) ----
+configure terminal
+ip prefix-list FROM-HCMC  permit 10.1.0.0/16
+ip prefix-list FROM-HN  permit 10.2.0.0/16
+ip prefix-list FROM-DN  permit 10.3.0.0/16
+!
+router bgp 12
+ bgp router-id 10.255.255.2
+ bgp log-neighbor-changes
+ neighbor 10.255.2.2 remote-as 1
+ neighbor 10.255.2.2 description HCMC-EDGE-RTR02
+ neighbor 10.255.2.2 timers 10 30
+ neighbor 10.255.2.6 remote-as 2
+ neighbor 10.255.2.6 description HN-EDGE-RTR02
+ neighbor 10.255.2.6 timers 10 30
+ neighbor 10.255.2.10 remote-as 3
+ neighbor 10.255.2.10 description DN-EDGE-RTR02
+ neighbor 10.255.2.10 timers 10 30
+ address-family ipv4
+  neighbor 10.255.2.2 activate
+  neighbor 10.255.2.2 default-originate
+  neighbor 10.255.2.2 prefix-list FROM-HCMC in
+  neighbor 10.255.2.6 activate
+  neighbor 10.255.2.6 default-originate
+  neighbor 10.255.2.6 prefix-list FROM-HN in
+  neighbor 10.255.2.10 activate
+  neighbor 10.255.2.10 default-originate
+  neighbor 10.255.2.10 prefix-list FROM-DN in
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! HCMC-EDGE-RTR01  (AS 1, uplink ISP1)
+!======================================================================
+! ---- CHUNK A1: WAN interface, NAT/PAT, site summary ----
+configure terminal
+interface GigabitEthernet0/1
+ description To ISP1-WAN-RTR01 Gi0/2
+ ip address 10.255.1.2 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ ip nat inside
+interface GigabitEthernet0/2
+ ip nat inside
+interface GigabitEthernet0/3
+ ip nat inside
+!
+ip access-list extended NAT-INET
+ deny ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/1 overload
+!
+! site summary (BGP needs it in the routing table; the more specific OSPF routes still win)
+ip route 10.1.0.0 255.255.0.0 Null0
+end
+write memory
+
+! ---- CHUNK A2: BGP (eBGP to ISP, iBGP to partner edge) ----
+configure terminal
+ip prefix-list SITE-OWN  permit 10.1.0.0/16
+!
+route-map ISP-IN permit 10
+ set local-preference 200
+!
+router bgp 1
+ bgp router-id 10.1.255.1
+ bgp log-neighbor-changes
+ neighbor 10.255.1.1 remote-as 11
+ neighbor 10.255.1.1 description ISP1
+ neighbor 10.255.1.1 timers 10 30
+ neighbor 10.1.255.2 remote-as 1
+ neighbor 10.1.255.2 description iBGP to HCMC-EDGE-RTR02
+ neighbor 10.1.255.2 update-source Loopback0
+ neighbor 10.1.255.2 timers 10 30
+ address-family ipv4
+  network 10.1.0.0 mask 255.255.0.0
+  neighbor 10.255.1.1 activate
+  neighbor 10.255.1.1 route-map ISP-IN in
+  neighbor 10.255.1.1 prefix-list SITE-OWN out
+  neighbor 10.1.255.2 activate
+  neighbor 10.1.255.2 next-hop-self
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! HCMC-EDGE-RTR02  (AS 1, uplink ISP2)
+!======================================================================
+! ---- CHUNK A1: WAN interface, NAT/PAT, site summary ----
+configure terminal
+interface GigabitEthernet0/1
+ description To ISP2-WAN-RTR01 Gi0/2
+ ip address 10.255.2.2 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ ip nat inside
+interface GigabitEthernet0/2
+ ip nat inside
+interface GigabitEthernet0/3
+ ip nat inside
+!
+ip access-list extended NAT-INET
+ deny ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/1 overload
+!
+! site summary (BGP needs it in the routing table; the more specific OSPF routes still win)
+ip route 10.1.0.0 255.255.0.0 Null0
+end
+write memory
+
+! ---- CHUNK A2: BGP (eBGP to ISP, iBGP to partner edge) ----
+configure terminal
+ip prefix-list SITE-OWN  permit 10.1.0.0/16
+!
+route-map ISP-IN permit 10
+ set local-preference 100
+!
+router bgp 1
+ bgp router-id 10.1.255.2
+ bgp log-neighbor-changes
+ neighbor 10.255.2.1 remote-as 12
+ neighbor 10.255.2.1 description ISP2
+ neighbor 10.255.2.1 timers 10 30
+ neighbor 10.1.255.1 remote-as 1
+ neighbor 10.1.255.1 description iBGP to HCMC-EDGE-RTR01
+ neighbor 10.1.255.1 update-source Loopback0
+ neighbor 10.1.255.1 timers 10 30
+ address-family ipv4
+  network 10.1.0.0 mask 255.255.0.0
+  neighbor 10.255.2.1 activate
+  neighbor 10.255.2.1 route-map ISP-IN in
+  neighbor 10.255.2.1 prefix-list SITE-OWN out
+  neighbor 10.1.255.1 activate
+  neighbor 10.1.255.1 next-hop-self
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! HN-EDGE-RTR01  (AS 2, uplink ISP1)
+!======================================================================
+! ---- CHUNK A1: WAN interface, NAT/PAT, site summary ----
+configure terminal
+interface GigabitEthernet0/1
+ description To ISP1-WAN-RTR01 Gi0/1
+ ip address 10.255.1.6 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ ip nat inside
+interface GigabitEthernet0/2
+ ip nat inside
+interface GigabitEthernet0/3
+ ip nat inside
+!
+ip access-list extended NAT-INET
+ deny ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/1 overload
+!
+! site summary (BGP needs it in the routing table; the more specific OSPF routes still win)
+ip route 10.2.0.0 255.255.0.0 Null0
+end
+write memory
+
+! ---- CHUNK A2: BGP (eBGP to ISP, iBGP to partner edge) ----
+configure terminal
+ip prefix-list SITE-OWN  permit 10.2.0.0/16
+!
+route-map ISP-IN permit 10
+ set local-preference 200
+!
+router bgp 2
+ bgp router-id 10.2.255.1
+ bgp log-neighbor-changes
+ neighbor 10.255.1.5 remote-as 11
+ neighbor 10.255.1.5 description ISP1
+ neighbor 10.255.1.5 timers 10 30
+ neighbor 10.2.255.2 remote-as 2
+ neighbor 10.2.255.2 description iBGP to HN-EDGE-RTR02
+ neighbor 10.2.255.2 update-source Loopback0
+ neighbor 10.2.255.2 timers 10 30
+ address-family ipv4
+  network 10.2.0.0 mask 255.255.0.0
+  neighbor 10.255.1.5 activate
+  neighbor 10.255.1.5 route-map ISP-IN in
+  neighbor 10.255.1.5 prefix-list SITE-OWN out
+  neighbor 10.2.255.2 activate
+  neighbor 10.2.255.2 next-hop-self
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! HN-EDGE-RTR02  (AS 2, uplink ISP2)
+!======================================================================
+! ---- CHUNK A1: WAN interface, NAT/PAT, site summary ----
+configure terminal
+interface GigabitEthernet0/1
+ description To ISP2-WAN-RTR01 Gi0/1
+ ip address 10.255.2.6 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ ip nat inside
+interface GigabitEthernet0/2
+ ip nat inside
+interface GigabitEthernet0/3
+ ip nat inside
+!
+ip access-list extended NAT-INET
+ deny ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/1 overload
+!
+! site summary (BGP needs it in the routing table; the more specific OSPF routes still win)
+ip route 10.2.0.0 255.255.0.0 Null0
+end
+write memory
+
+! ---- CHUNK A2: BGP (eBGP to ISP, iBGP to partner edge) ----
+configure terminal
+ip prefix-list SITE-OWN  permit 10.2.0.0/16
+!
+route-map ISP-IN permit 10
+ set local-preference 100
+!
+router bgp 2
+ bgp router-id 10.2.255.2
+ bgp log-neighbor-changes
+ neighbor 10.255.2.5 remote-as 12
+ neighbor 10.255.2.5 description ISP2
+ neighbor 10.255.2.5 timers 10 30
+ neighbor 10.2.255.1 remote-as 2
+ neighbor 10.2.255.1 description iBGP to HN-EDGE-RTR01
+ neighbor 10.2.255.1 update-source Loopback0
+ neighbor 10.2.255.1 timers 10 30
+ address-family ipv4
+  network 10.2.0.0 mask 255.255.0.0
+  neighbor 10.255.2.5 activate
+  neighbor 10.255.2.5 route-map ISP-IN in
+  neighbor 10.255.2.5 prefix-list SITE-OWN out
+  neighbor 10.2.255.1 activate
+  neighbor 10.2.255.1 next-hop-self
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! DN-EDGE-RTR01  (AS 3, uplink ISP1)
+!======================================================================
+! ---- CHUNK A1: WAN interface, NAT/PAT, site summary ----
+configure terminal
+interface GigabitEthernet0/1
+ description To ISP1-WAN-RTR01 Gi0/3
+ ip address 10.255.1.10 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ ip nat inside
+interface GigabitEthernet0/2
+ ip nat inside
+interface GigabitEthernet0/3
+ ip nat inside
+!
+ip access-list extended NAT-INET
+ deny ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/1 overload
+!
+! site summary (BGP needs it in the routing table; the more specific OSPF routes still win)
+ip route 10.3.0.0 255.255.0.0 Null0
+end
+write memory
+
+! ---- CHUNK A2: BGP (eBGP to ISP, iBGP to partner edge) ----
+configure terminal
+ip prefix-list SITE-OWN  permit 10.3.0.0/16
+!
+route-map ISP-IN permit 10
+ set local-preference 200
+!
+router bgp 3
+ bgp router-id 10.3.255.1
+ bgp log-neighbor-changes
+ neighbor 10.255.1.9 remote-as 11
+ neighbor 10.255.1.9 description ISP1
+ neighbor 10.255.1.9 timers 10 30
+ neighbor 10.3.255.2 remote-as 3
+ neighbor 10.3.255.2 description iBGP to DN-EDGE-RTR02
+ neighbor 10.3.255.2 update-source Loopback0
+ neighbor 10.3.255.2 timers 10 30
+ address-family ipv4
+  network 10.3.0.0 mask 255.255.0.0
+  neighbor 10.255.1.9 activate
+  neighbor 10.255.1.9 route-map ISP-IN in
+  neighbor 10.255.1.9 prefix-list SITE-OWN out
+  neighbor 10.3.255.2 activate
+  neighbor 10.3.255.2 next-hop-self
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! DN-EDGE-RTR02  (AS 3, uplink ISP2)
+!======================================================================
+! ---- CHUNK A1: WAN interface, NAT/PAT, site summary ----
+configure terminal
+interface GigabitEthernet0/1
+ description To ISP2-WAN-RTR01 Gi0/3
+ ip address 10.255.2.10 255.255.255.252
+ ip nat outside
+ no shutdown
+!
+interface GigabitEthernet0/0
+ ip nat inside
+interface GigabitEthernet0/2
+ ip nat inside
+interface GigabitEthernet0/3
+ ip nat inside
+!
+ip access-list extended NAT-INET
+ deny ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+ permit ip 10.0.0.0 0.255.255.255 any
+!
+ip nat inside source list NAT-INET interface GigabitEthernet0/1 overload
+!
+! site summary (BGP needs it in the routing table; the more specific OSPF routes still win)
+ip route 10.3.0.0 255.255.0.0 Null0
+end
+write memory
+
+! ---- CHUNK A2: BGP (eBGP to ISP, iBGP to partner edge) ----
+configure terminal
+ip prefix-list SITE-OWN permit 10.3.0.0/16
+!
+route-map ISP-IN permit 10
+ set local-preference 100
+!
+router bgp 3
+ bgp router-id 10.3.255.2
+ bgp log-neighbor-changes
+ neighbor 10.255.2.9 remote-as 12
+ neighbor 10.255.2.9 description ISP2
+ neighbor 10.255.2.9 timers 10 30
+ neighbor 10.3.255.1 remote-as 3
+ neighbor 10.3.255.1 description iBGP to DN-EDGE-RTR01
+ neighbor 10.3.255.1 update-source Loopback0
+ neighbor 10.3.255.1 timers 10 30
+ address-family ipv4
+  network 10.3.0.0 mask 255.255.0.0
+  neighbor 10.255.2.9 activate
+  neighbor 10.255.2.9 route-map ISP-IN in
+  neighbor 10.255.2.9 prefix-list SITE-OWN out
+  neighbor 10.3.255.1 activate
+  neighbor 10.3.255.1 next-hop-self
+ exit-address-family
+end
+write memory
+
+!======================================================================
+! STAGE A CHECKS
+!  ISP:   show ip interface brief | show ip bgp summary (3 neighbours Established) | show ip bgp
+!         show ip interface GigabitEthernet0/0 (got a DHCP address) | ping 8.8.8.8 | show ip nat translations
+!  Edge:  show ip bgp summary (ISP + partner edge Established) | show ip bgp (0.0.0.0/0 and the other two /16s)
+!         show ip route bgp | show ip route ospf (default appears as O*E2 on the cores)
+!  Site:  from a VPCS/host ping the other sites' gateways (HN: 10.2.20.1 etc.) and an internet address
+!         show ip nat translations on the edge (only internet traffic is translated, never 10.x to 10.x)
+!  Failover: shut the edge01 Gi0/1 link; the site keeps working through edge02 and ISP2. no shut to restore.
+!  If a BGP neighbour is stuck in Idle/Active: wrong remote-as, wrong neighbour IP, or the WAN link is down.
+!  After changing a prefix-list or route-map:  clear ip bgp * soft
+!======================================================================

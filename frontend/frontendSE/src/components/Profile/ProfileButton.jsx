@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/authServices/logout";
 import { useAuth } from "../../hooks/Authentication/useAuth";
 import myAvatar from "../../assets/avt.jpg";
-import "./profilebutton.css";
+import "./ProfileButton.css";
 
 export default function ProfileButton() {
   const [isOpen, setIsOpen] = useState(false);
@@ -100,7 +100,6 @@ export default function ProfileButton() {
             <button onClick={handleMyAccount}>My Account</button>
             <button onClick={handleHistory}>History</button>
             <button onClick={handleNotifications}>Notifications</button>
-            <button onClick={handleMyCourses}>My courses</button>
 
             {role === "learner" && (
               <button onClick={applyInstructor}>

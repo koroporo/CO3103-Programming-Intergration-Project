@@ -15,6 +15,19 @@
     display: flex;
     align-items: flex-start;
     gap: 20px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.lesson-card:hover {
+    background-color: #f8fafc;
+    box-shadow: 0 0 0 8px #f8fafc;
+}
+
+.lesson-card:focus-visible {
+    outline: 3px solid rgba(184, 74, 72, 0.32);
+    outline-offset: 4px;
 }
 
 .lesson-thumb-card {
@@ -189,6 +202,189 @@
 .duration-text {
     font-size: 13px;
     color: #475569;
+}
+
+.add-chapter-section,
+.chapter-section {
+    padding: 20px;
+    border: 1px solid #e8edf3;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.add-chapter-section h3 {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 16px;
+}
+
+.add-chapter-form .add-lesson-btn {
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #b84a48;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.add-chapter-form .add-lesson-btn:hover {
+    background: #9f423e;
+}
+
+.add-chapter-form .add-lesson-btn:disabled,
+.lesson-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+}
+
+.add-chapter-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+}
+
+.add-chapter-form input {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    color: #0f172a;
+    font: inherit;
+    font-size: 14px;
+}
+
+.add-chapter-form input:focus {
+    border-color: #b84a48;
+    outline: 3px solid rgba(184, 74, 72, 0.16);
+}
+
+.course-loading-inline {
+    margin: 0;
+    padding: 18px 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.course-empty-state {
+    margin: 0;
+    padding: 20px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.chapter-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.chapter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.chapter-header h2 {
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 18px;
+}
+
+.chapter-header span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.chapter-section .edit-course-btn {
+    padding: 7px 14px;
+    font-size: 13px;
+}
+
+.chapter-section .edit-course-btn:disabled,
+.btn-delete:disabled,
+.btn-drag-handle:disabled {
+    cursor: not-allowed;
+    opacity: 0.52;
+}
+
+.add-lesson-wrapper {
+    margin-top: 0;
+}
+
+.upload-box input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+.upload-box input[type="file"]:focus-visible + label {
+    outline: 3px solid rgba(184, 74, 72, 0.45);
+    outline-offset: 3px;
+}
+
+.course-feedback + .course-feedback {
+    margin-top: -8px;
+}
+
+@media (max-width: 760px) {
+    .lesson-card {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .lesson-details {
+        min-width: calc(100% - 160px);
+    }
+
+    .lesson-actions {
+        flex-wrap: wrap;
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 540px) {
+    .chapter-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .add-chapter-form {
+        grid-template-columns: 1fr;
+    }
+
+    .add-chapter-form .add-lesson-btn {
+        justify-content: center;
+    }
+
+    .lesson-thumb-card {
+        width: 100px;
+        height: 70px;
+    }
+
+    .lesson-details {
+        min-width: calc(100% - 114px);
+    }
+
+    .lesson-modal-footer {
+        flex-wrap: wrap;
+    }
 }
 /* =========================================================
    LESSON MODAL

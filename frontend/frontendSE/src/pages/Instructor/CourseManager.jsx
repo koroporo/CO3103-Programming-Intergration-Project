@@ -1,429 +1,416 @@
-import React, { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./CourseManager.css";
 import CourseManagerSyllabus from "./CourseManagerSyllabus";
 import CourseManagerMaterial from "./CourseManagerMaterial";
 import ielts_1 from "../../assets/ielts_1.jpg";
+import {
+  createChapter,
+  getCourse,
+  getCourseSyllabus,
+  publishCourse,
+} from "../../services/instructorCourseManagerService";
 
-const BASE_URL = "http://localhost:3000";
+function getErrorMessage(error, fallback) {
+  return error instanceof Error ? error.message : fallback;
+}
 
 export default function CourseManager() {
   const navigate = useNavigate();
   const { courseId } = useParams();
 
   const [course, setCourse] = useState(null);
+  const [loadedCourseId, setLoadedCourseId] = useState(null);
   const [chapters, setChapters] = useState([]);
   const [lessons, setLessons] = useState({});
-
+  const [loadedSyllabusCourseId, setLoadedSyllabusCourseId] = useState(null);
   const [loadingCourse, setLoadingCourse] = useState(true);
   const [loadingChapters, setLoadingChapters] = useState(true);
-
-  const [error, setError] = useState("");
-
+  const [courseError, setCourseError] = useState("");
+  const [syllabusError, setSyllabusError] = useState("");
+  const [courseErrorForId, setCourseErrorForId] = useState(null);
+  const [syllabusErrorForId, setSyllabusErrorForId] = useState(null);
   const [activeTab, setActiveTab] = useState("syllabus");
 
-  // Add chapters things
   const [chapterTitle, setChapterTitle] = useState("");
-  const [chapterPosition, setChapterPosition] = useState("");
+  const [creatingChapter, setCreatingChapter] = useState(false);
+  const [chapterFeedback, setChapterFeedback] = useState(null);
+  const [publishingCourse, setPublishingCourse] = useState(false);
+  const [publishFeedback, setPublishFeedback] = useState(null);
 
-  const [editingChapter, setEditingChapter] = useState(null);
-  const [editingChapterTitle, setEditingChapterTitle] = useState("");
-  const [editingChapterPosition, setEditingChapterPosition] = useState("");
+  const fetchCourse = useCallback(
+    (signal) => getCourse(courseId, { signal }),
+    [courseId],
+  );
 
-  /*
-   * --------------------------------------------------
-   * GET COURSE
-   * --------------------------------------------------
-   */
- const fetchCourse = async () => {
-  try {
+  const reloadCourse = async () => {
     setLoadingCourse(true);
-
-    const response = await fetch(`${BASE_URL}/courses/get/${courseId}`, {
-      credentials: "include",
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to fetch course");
-    }
-
-    const data = await response.json();
-    setCourse(data);
-  } catch (error) {
-    console.error(error);
-    setError("Failed to load course.");
-  } finally {
-    setLoadingCourse(false);
-  }
-};
-
-useEffect(() => {
-  if (courseId) {
-    fetchCourse();
-  }
-}, [courseId]);
-
-  /*
-   * --------------------------------------------------
-   * GET CHAPTERS
-   * GET LESSONS FOR EACH CHAPTER
-   * --------------------------------------------------
-   */
-  const fetchChaptersAndLessons = async () => {
+    setCourseError("");
     try {
-      setLoadingChapters(true);
-
-      const response = await fetch(`${BASE_URL}/courses/${courseId}/chapters`, {
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch chapters");
-      }
-
-      const data = await response.json();
-
-      console.log("Chapter API response:", data);
-
-      const chapterData = data.data;
-
-      setChapters(chapterData);
-
-      const lessonResults = await Promise.all(
-        chapterData.map(async (chapter) => {
-          const lessonResponse = await fetch(
-            `${BASE_URL}/courses/chapter/${chapter.id}/lessons`,
-            {
-              credentials: "include",
-            },
-          );
-
-          console.log(
-            `Lesson response for chapter ${chapter.id}:`,
-            lessonResponse.status,
-          );
-
-          if (!lessonResponse.ok) {
-            throw new Error(
-              `Failed to fetch lessons for chapter ${chapter.id}`,
-            );
-          }
-
-          const lessonResponseData = await lessonResponse.json();
-
-          // If lesson API returns { message, data }
-          const lessonData = lessonResponseData.data;
-
-          return {
-            chapterId: chapter.id,
-            lessons: lessonData,
-          };
-        }),
-      );
-
-      const lessonMap = {};
-
-      lessonResults.forEach((item) => {
-        lessonMap[item.chapterId] = item.lessons;
-      });
-
-      setLessons(lessonMap);
+      const data = await fetchCourse();
+      setCourse(data);
+      setLoadedCourseId(courseId);
+      setCourseError("");
+      setCourseErrorForId(courseId);
+      return true;
     } catch (error) {
-      console.error(error);
-      setError("Failed to load course chapters.");
+      setCourseError(getErrorMessage(error, "Could not load course."));
+      setCourseErrorForId(courseId);
+      return false;
+    } finally {
+      setLoadingCourse(false);
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchCourse(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setCourse(data);
+          setLoadedCourseId(courseId);
+          setCourseError("");
+          setCourseErrorForId(courseId);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setCourseError(getErrorMessage(error, "Could not load course."));
+          setCourseErrorForId(courseId);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingCourse(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [courseId, fetchCourse]);
+
+  const fetchChaptersAndLessons = useCallback(
+    (signal) => getCourseSyllabus(courseId, { signal }),
+    [courseId],
+  );
+
+  const reloadSyllabus = async () => {
+    setLoadingChapters(true);
+    setSyllabusError("");
+    try {
+      const result = await fetchChaptersAndLessons();
+      setChapters(result.chapters);
+      setLessons(result.lessons);
+      setLoadedSyllabusCourseId(courseId);
+      setSyllabusError("");
+      setSyllabusErrorForId(courseId);
+      return true;
+    } catch (error) {
+      setSyllabusError(
+        getErrorMessage(error, "Could not load the course syllabus."),
+      );
+      setSyllabusErrorForId(courseId);
+      return false;
     } finally {
       setLoadingChapters(false);
     }
   };
 
   useEffect(() => {
-    if (courseId) {
-      fetchChaptersAndLessons();
-    }
-  }, [courseId]);
+    const controller = new AbortController();
+    fetchChaptersAndLessons(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setChapters(result.chapters);
+          setLessons(result.lessons);
+          setLoadedSyllabusCourseId(courseId);
+          setSyllabusError("");
+          setSyllabusErrorForId(courseId);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setSyllabusError(
+            getErrorMessage(error, "Could not load the course syllabus."),
+          );
+          setSyllabusErrorForId(courseId);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingChapters(false);
+        }
+      });
 
-  // Add chapter, handle add chapter
+    return () => controller.abort();
+  }, [courseId, fetchChaptersAndLessons]);
 
- const handleAddChapter = async () => {
-  if (!chapterTitle.trim() || !chapterPosition) {
-    alert("Please enter chapter title and position.");
-    return;
-  }
+  const handleAddChapter = async (event) => {
+    event.preventDefault();
+    setChapterFeedback(null);
 
-  try {
-    const response = await fetch(`${BASE_URL}/courses/chapter/post`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        course_id: Number(courseId),
-        title: chapterTitle.trim(),
-        position: Number(chapterPosition),
-      }),
-    });
-
-    const data = await response.json();
-
-    console.log("Create chapter response:", data);
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to create chapter");
-    }
-
-    // Clear inputs
-    setChapterTitle("");
-    setChapterPosition("");
-
-    // Reload chapters and lessons
-    await fetchChaptersAndLessons();
-
-    alert("Chapter created successfully!");
-  } catch (error) {
-    console.error("Create chapter error:", error);
-    alert(error.message);
-  }
-};
-  /*
-   * --------------------------------------------------
-   * HELPER
-   * --------------------------------------------------
-   */
-
-  const getCourseThumbnail = () => {
-    if (course?.thumbnail_url) {
-      return course.thumbnail_url;
+    if (!chapterTitle.trim()) {
+      setChapterFeedback({
+        type: "error",
+        message: "Enter a lessons group title.",
+      });
+      return;
     }
 
-    return ielts_1;
+    setCreatingChapter(true);
+    try {
+      await createChapter({
+        courseId,
+        title: chapterTitle,
+      });
+
+      setChapterTitle("");
+      const refreshed = await reloadSyllabus();
+      setChapterFeedback({
+        type: refreshed ? "success" : "error",
+        message: refreshed
+          ? "Chapter added."
+          : "Chapter added, but the syllabus could not refresh. Try reloading it.",
+      });
+    } catch (error) {
+      setChapterFeedback({
+        type: "error",
+        message: getErrorMessage(error, "Could not create chapter."),
+      });
+    } finally {
+      setCreatingChapter(false);
+    }
   };
 
-  /*
-   * --------------------------------------------------
-   * LOADING
-   * --------------------------------------------------
-   */
+  const handlePublishCourse = async () => {
+    setPublishingCourse(true);
+    setPublishFeedback(null);
 
-  if (loadingCourse) {
-    return (
-      <div className="course-detail-container">
-        <main className="course-detail-content">
-          <p>Loading course...</p>
-        </main>
-      </div>
-    );
-  }
+    try {
+      await publishCourse(courseId);
+      const refreshed = await reloadCourse();
+      setPublishFeedback({
+        type: refreshed ? "success" : "error",
+        message: refreshed
+          ? "Course published successfully."
+          : "Course published, but its status could not refresh. Try reloading.",
+      });
+    } catch (error) {
+      setPublishFeedback({
+        type: "error",
+        message: getErrorMessage(error, "Could not publish course."),
+      });
+    } finally {
+      setPublishingCourse(false);
+    }
+  };
 
-  /*
-   * --------------------------------------------------
-   * ERROR
-   * --------------------------------------------------
-   */
-
-  if (error) {
-    return (
-      <div className="course-detail-container">
-        <main className="course-detail-content">
-          <p>{error}</p>
-
-          <button
-            className="edit-course-btn"
-            onClick={() => navigate("/instructor-studio")}
-          >
-            Back to My Courses
-          </button>
-        </main>
-      </div>
-    );
-  }
-
-  /*
-   * --------------------------------------------------
-   * MAIN UI
-   * --------------------------------------------------
-   */
+  const currentCourse = loadedCourseId === courseId ? course : null;
+  const currentChapters = loadedSyllabusCourseId === courseId ? chapters : [];
+  const currentLessons = loadedSyllabusCourseId === courseId ? lessons : {};
+  const currentCourseError =
+    courseErrorForId === courseId ? courseError : "";
+  const currentSyllabusError =
+    syllabusErrorForId === courseId ? syllabusError : "";
+  const courseIsLoading =
+    loadingCourse ||
+    (loadedCourseId !== courseId && courseErrorForId !== courseId);
+  const syllabusIsLoading =
+    loadingChapters ||
+    (loadedSyllabusCourseId !== courseId && syllabusErrorForId !== courseId);
+  const courseThumbnail = currentCourse?.thumbnail_url || ielts_1;
 
   return (
     <div className="course-detail-container">
-      {/* ================= HEADER ================= */}
-
-      <header className="course-header">
-        <div className="header-left">
-          <span
-            className="logo-text"
-            onClick={() => navigate("/instructor-studio")}
-            title="Back to Instructor Studio"
-          >
-            ieltstrainer
-          </span>
-        </div>
-
-        <div className="header-search">
-          <svg
-            className="search-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <circle cx="11" cy="11" r="8"></circle>
-
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-
-          <input type="text" placeholder="Search" />
-        </div>
-
-        <div className="header-right">
-          <button
-            className="icon-btn bell-btn"
-            onClick={() => navigate("/notifications")}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </button>
-
-          <div
-            className="avatar-circle"
-            onClick={() => navigate("/my-account")}
-          ></div>
-        </div>
-      </header>
-
-      {/* ================= MAIN CONTENT ================= */}
-
       <main className="course-detail-content">
-        {/* BACK BUTTON */}
-
         <button
           className="back-to-courses-btn"
+          type="button"
           onClick={() => navigate("/instructor-studio")}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <line x1="19" y1="12" x2="5" y2="12"></line>
-
-            <polyline points="12 19 5 12 12 5"></polyline>
-          </svg>
           Back to My Courses
         </button>
 
-        {/* ================= COURSE INFORMATION ================= */}
-
-        <div className="course-main-info">
-          <div className="course-thumb-large">
-            <img src={getCourseThumbnail()} alt={course?.title || "Course"} />
+        {currentCourseError && (
+          <div className="course-feedback course-feedback--error" role="alert">
+            <span>{currentCourseError}</span>
+            <button type="button" onClick={reloadCourse}>
+              Retry
+            </button>
           </div>
+        )}
 
-          <div className="course-summary">
-            <h1 className="course-title-text">{course?.title}</h1>
-
-            <div className="instructor-info">
-              <div className="author-avatar-placeholder"></div>
-
-              <span className="author-name">Instructor</span>
-            </div>
-
-            <p className="course-description">{course?.description}</p>
-
-            <div className="course-meta-row">
-              <div className="meta-left">
-                {course?.status && (
-                  <span className="duration-text">
-                    <strong>Status:</strong> {course.status}
-                  </span>
-                )}
-
-                <div className="badges-group">
-                  {course?.category_name && (
-                    <span className="badge badge-category">
-                      {course.category_name}
-                    </span>
-                  )}
-
-                  {course?.status && (
-                    <span className="badge badge-enrolled">
-                      {course.status}
-                    </span>
-                  )}
-                </div>
+        {courseIsLoading && !currentCourse ? (
+          <div className="course-loading-state" role="status" aria-live="polite">
+            <span className="course-loading-state__spinner" aria-hidden="true" />
+            <span>Loading course details…</span>
+          </div>
+        ) : (
+          currentCourse && (
+            <section className="course-main-info" aria-labelledby="course-title">
+              <div className="course-thumb-large">
+                <img src={courseThumbnail} alt="" />
               </div>
 
-              <button
-                className="edit-course-btn"
-                onClick={() => navigate(`/course/${courseId}/edit`)}
-              >
-                Edit Course
-              </button>
+              <div className="course-summary">
+                <h1 className="course-title-text" id="course-title">
+                  {currentCourse.title}
+                </h1>
+
+                <div className="instructor-info">
+                  <div className="author-avatar-placeholder" aria-hidden="true" />
+                  <span className="author-name">Instructor</span>
+                </div>
+
+                <p className="course-description">
+                  {currentCourse.description ||
+                    "No course description has been added."}
+                </p>
+
+                <div className="course-meta-row">
+                  <div className="meta-left">
+                    {currentCourse.status && (
+                      <span className="duration-text">
+                        <strong>Status:</strong> {currentCourse.status}
+                      </span>
+                    )}
+
+                    <div className="badges-group">
+                      {currentCourse.category_name && (
+                        <span className="badge badge-category">
+                          {currentCourse.category_name}
+                        </span>
+                      )}
+                      {currentCourse.status && (
+                        <span className="badge badge-enrolled">
+                          {currentCourse.status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    className="edit-course-btn"
+                    type="button"
+                    onClick={() => navigate(`/course/${courseId}/edit`)}
+                  >
+                    Edit Course
+                  </button>
+                </div>
+              </div>
+            </section>
+          )
+        )}
+        {currentCourse && (
+          <section
+            className="course-publish-section"
+            aria-labelledby="course-status-title"
+          >
+            <div className="course-publish-section__status">
+              <h2 id="course-status-title">Course Status</h2>
+              <span className={`course-status-badge course-status-badge--${currentCourse.status || "draft"}`}>
+                {currentCourse.status || "Draft"}
+              </span>
             </div>
-          </div>
-        </div>
 
-        {/* ================= PREREQUISITES ================= */}
+            <button
+              className="publish-course-btn"
+              type="button"
+              onClick={handlePublishCourse}
+              disabled={
+                publishingCourse ||
+                loadingCourse ||
+                currentCourse.status === "published"
+              }
+            >
+              {publishingCourse
+                ? "Publishing…"
+                : currentCourse.status === "published"
+                  ? "Course Published"
+                  : "Publish Course"}
+            </button>
+          </section>
+        )}
 
-        {course?.prerequisite_text && (
+        {publishFeedback && (
+          <p
+            className={`course-feedback course-feedback--${publishFeedback.type}`}
+            role={publishFeedback.type === "error" ? "alert" : "status"}
+            aria-live="polite"
+          >
+            {publishFeedback.message}
+          </p>
+        )}
+
+        {currentCourse?.prerequisite_text && (
           <section className="prerequisites-section">
-            <h3>Prerequisites</h3>
-
+            <h2>Prerequisites</h2>
             <ul>
-              {course.prerequisite_text.split("\n").map((item, index) => (
-                <li key={index}>{item.replace(/^•\s*/, "")}</li>
-              ))}
+              {currentCourse.prerequisite_text
+                .split("\n")
+                .filter((item) => item.trim())
+                .map((item, index) => (
+                  <li key={`${index}-${item}`}>
+                    {item.replace(/^•\s*/, "")}
+                  </li>
+                ))}
             </ul>
           </section>
         )}
 
-        {/* ================= TABS ================= */}
-
-        <div className="course-tabs-nav">
+        <div className="course-tabs-nav" aria-label="Course sections">
           <button
             className={`tab-btn ${activeTab === "syllabus" ? "active" : ""}`}
+            type="button"
+            aria-pressed={activeTab === "syllabus"}
             onClick={() => setActiveTab("syllabus")}
           >
             Syllabus
           </button>
-
           <button
             className={`tab-btn ${activeTab === "materials" ? "active" : ""}`}
+            type="button"
+            aria-pressed={activeTab === "materials"}
             onClick={() => setActiveTab("materials")}
           >
             Materials / Links
           </button>
         </div>
 
-        {/* ================= SYLLABUS ================= */}
+        {activeTab === "syllabus" ? (
+          <section aria-label="Course syllabus">
+            {currentSyllabusError && (
+              <div
+                className="course-feedback course-feedback--error"
+                role="alert"
+              >
+                <span>{currentSyllabusError}</span>
+                <button
+                  type="button"
+                  onClick={reloadSyllabus}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
-        {activeTab === "syllabus" && (
-          <CourseManagerSyllabus
-            chapters={chapters}
-            lessons={lessons}
-            loading={loadingChapters}
-            courseId={courseId}
-            navigate={navigate}
-            chapterTitle={chapterTitle}
-            setChapterTitle={setChapterTitle}
-            chapterPosition={chapterPosition}
-            setChapterPosition={setChapterPosition}
-            handleAddChapter={handleAddChapter}
-            fetchChaptersAndLessons={fetchChaptersAndLessons}
-          />
+            <CourseManagerSyllabus
+              chapters={currentChapters}
+              lessons={currentLessons}
+              loading={syllabusIsLoading}
+              courseId={courseId}
+              navigate={navigate}
+              chapterTitle={chapterTitle}
+              setChapterTitle={setChapterTitle}
+              handleAddChapter={handleAddChapter}
+              fetchChaptersAndLessons={reloadSyllabus}
+              creatingChapter={creatingChapter}
+              chapterFeedback={chapterFeedback}
+              syllabusError={currentSyllabusError}
+            />
+          </section>
+        ) : (
+          <CourseManagerMaterial />
         )}
-
-        {/* ================= MATERIALS ================= */}
-
-        {activeTab === "materials" && <CourseManagerMaterial />}
       </main>
     </div>
   );

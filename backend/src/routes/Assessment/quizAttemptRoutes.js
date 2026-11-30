@@ -20,7 +20,7 @@ router.post(
 router.get(
   "/",
   authenticate,
-  authorizeRoles("learner"),
+  authorizeRoles("learner", "instructor"),
   quizAttemptController.listAvailableAssessments
 );
 router.get(

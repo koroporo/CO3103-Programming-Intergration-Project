@@ -1,6 +1,19 @@
+import FileViewer from "@file-viewer/react";
 import "./SlideLayout.css";
 
-export default function SlideLayout({ slide }) {
+const viewerOptions = {
+  locale: "en-US",
+  toolbar: {
+    download: true,
+    print: false,
+    exportHtml: false,
+    zoom: true,
+    position: "top",
+    order: ["download", "zoom"],
+  },
+};
+
+export default function SlideLayout({ slide, title }) {
   if (!slide) {
     return (
       <div className="slide-layout">
@@ -11,10 +24,12 @@ export default function SlideLayout({ slide }) {
 
   return (
     <div className="slide-layout">
-      <iframe
-        src={slide}
-        title="Lesson slides"
-        allowFullScreen
+      <FileViewer
+        key={`${slide}:${title || ""}`}
+        className="slide-layout__viewer"
+        url={slide}
+        name={title || "Lesson material"}
+        options={viewerOptions}
       />
     </div>
   );

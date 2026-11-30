@@ -14,8 +14,14 @@ async function createAssessment(req, res) {
 }
 
 async function listAvailableAssessments(req, res) {
-  const assessments = await quizAttemptService.listAvailableAssessments(req.user.id);
-  res.json({ data: assessments });
+  const assessments = await quizAttemptService.listAvailableAssessments(
+    req.user.id,
+    req.user.role,
+  );
+  res.json({
+    data: assessments,
+    view_mode: req.user.role === "instructor" ? "instructor" : "learner",
+  });
 }
 
 async function startAttempt(req, res) {

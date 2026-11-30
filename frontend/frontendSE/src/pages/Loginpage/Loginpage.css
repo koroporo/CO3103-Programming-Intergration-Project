@@ -7,7 +7,7 @@
 }
 
 .login-form {
-  width: 320px;
+  width: 420px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -175,4 +175,12 @@
 /* Đổi màu đậm hơn khi đưa chuột vào */
 .login-form .btn-back:hover {
   color: #0f172a; 
+}
+
+
+.login-error {
+  color: #dc2626; /* Màu đỏ */
+  font-size: 12px;
+  margin-top: -8px; /* Kéo lỗi gần input hơn */
+  margin-bottom: 4px; /* Khoảng cách dưới lỗi */
 }

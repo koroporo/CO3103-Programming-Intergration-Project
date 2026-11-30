@@ -1,5 +1,6 @@
 const courseService = require("../../services/Course/courseServices");
 const pool = require("../../db");
+const fs = require("node:fs/promises");
 
 async function searchCourses(req, res) {
     try {
@@ -29,6 +30,28 @@ async function createCourse(req, res) {
   });
 }
 
+async function updateCourse(req, res) {
+  try {
+    const updatedCourse = await courseService.updateCourse(
+      req.params.courseId,
+      req.body,
+      req.user,
+    );
+
+    return res.status(200).json({
+      message: "Course updated successfully",
+      data: updatedCourse,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Update course error:", error);
+    return res.status(500).json({ message: "Failed to update course" });
+  }
+}
+
 async function createChapter(req, res) {
   const createdChapter = await courseService.createChapter(req.body, req.user);
 
@@ -45,6 +68,28 @@ async function createLesson(req, res) {
     message: "Lesson created successfully",
     data: createdLesson,
   });
+}
+
+async function updateLesson(req, res) {
+  try {
+    const updatedLesson = await courseService.updateLesson(
+      req.params.lessonId,
+      req.body,
+      req.user,
+    );
+
+    return res.status(200).json({
+      message: "Lesson updated successfully",
+      data: updatedLesson,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Update lesson error:", error);
+    return res.status(500).json({ message: "Failed to update lesson" });
+  }
 }
 
 async function createMaterial(req, res) {
@@ -68,6 +113,26 @@ async function getCourse(req, res) {
     message: "Course fetched successfully",
     data: course,
   });
+}
+
+async function authorizeLessonOwner(req, res, next) {
+  try {
+    const lesson = await courseService.getLesson(req.params.lessonId);
+    if (String(lesson.instructor_id) !== String(req.user.id)) {
+      return res.status(403).json({
+        message: "You can only manage lessons in your own courses",
+      });
+    }
+
+    return next();
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Lesson ownership check error:", error);
+    return res.status(500).json({ message: "Failed to verify lesson access" });
+  }
 }
 
 async function getCoursesByUserId(req, res) {
@@ -184,6 +249,7 @@ async function getLessonContent(req, res) {
     const lesson = await courseService.getLessonContent(
       req.params.courseId,
       req.params.lessonId,
+      req.user,
     );
 
     return res.json({
@@ -278,86 +344,101 @@ async function publishLesson(req, res) {
 // POST: Add video to a lesson
 async function createLessonVideo(req, res) {
   try {
-    const lessonId = req.params.lessonId;
-
-    const {
-      video_url,
-      duration_seconds,
-    } = req.body;
-
-    if (!video_url || !video_url.trim()) {
+    if (!req.file) {
       return res.status(400).json({
-        message: "Video URL is required",
+        message: "Video file is required",
       });
     }
 
-    if (!duration_seconds || duration_seconds <= 0) {
-      return res.status(400).json({
-        message: "Video duration must be greater than 0",
-      });
-    }
-
-    // Check lesson exists
-    const lessonResult = await pool.query(
-      `
-      SELECT id
-      FROM lessons
-      WHERE id = $1
-      `,
-      [lessonId],
-    );
-
-    if (lessonResult.rows.length === 0) {
-      return res.status(404).json({
-        message: "Lesson not found",
-      });
-    }
-
-    // Check if lesson already has a video
-    const existingVideo = await pool.query(
-      `
-      SELECT id
-      FROM videos
-      WHERE lesson_id = $1
-      `,
-      [lessonId],
-    );
-
-    if (existingVideo.rows.length > 0) {
-      return res.status(409).json({
-        message: "This lesson already has a video",
-      });
-    }
-
-    const result = await pool.query(
-      `
-      INSERT INTO videos (
-        lesson_id,
-        video_url,
-        duration_seconds,
-        created_at
-      )
-      VALUES ($1, $2, $3, NOW())
-      RETURNING *
-      `,
-      [
-        lessonId,
-        video_url.trim(),
-        duration_seconds,
-      ],
+    const video = await courseService.createLessonVideo(
+      req.params.lessonId,
+      req.body.duration_seconds,
+      req.file,
+      req.user,
     );
 
     return res.status(201).json({
       message: "Lesson video created successfully",
-      data: result.rows[0],
+      data: video,
     });
-
   } catch (error) {
-    console.error("Create lesson video error:", error);
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch((cleanupError) => {
+        console.error("Failed to remove rejected video upload:", cleanupError);
+      });
+    }
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
 
+    console.error("Create lesson video error:", error);
     return res.status(500).json({
       message: "Failed to create lesson video",
     });
+  }
+}
+
+async function updateLessonVideo(req, res) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Video file is required" });
+    }
+
+    const video = await courseService.updateLessonVideo(
+      req.params.lessonId,
+      req.body.duration_seconds,
+      req.file,
+      req.user,
+    );
+
+    return res.status(200).json({
+      message: "Lesson video updated successfully",
+      data: video,
+    });
+  } catch (error) {
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch((cleanupError) => {
+        console.error("Failed to remove rejected video upload:", cleanupError);
+      });
+    }
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Update lesson video error:", error);
+    return res.status(500).json({ message: "Failed to update lesson video" });
+  }
+}
+
+async function updateLessonMaterial(req, res) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Material file is required" });
+    }
+
+    const material = await courseService.updateLessonMaterial(
+      req.params.lessonId,
+      req.params.materialId,
+      req.file,
+      req.user,
+    );
+
+    return res.status(200).json({
+      message: "Lesson material updated successfully",
+      data: material,
+    });
+  } catch (error) {
+    if (req.file?.path) {
+      await fs.unlink(req.file.path).catch((cleanupError) => {
+        console.error("Failed to remove rejected material upload:", cleanupError);
+      });
+    }
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Update lesson material error:", error);
+    return res.status(500).json({ message: "Failed to update lesson material" });
   }
 }
 
@@ -449,17 +530,22 @@ module.exports = {
   getChapter,
   getLessons,
   getLesson,
+  authorizeLessonOwner,
   getMaterials,
   getMaterial,
   getChaptersByCourseId,
   searchCourses,
   createCourse,
+  updateCourse,
   createChapter,
   createLesson,
+  updateLesson,
   createMaterial,
   getLessonContent,
   publishCourse,
   publishLesson,
   createLessonVideo,
+  updateLessonVideo,
+  updateLessonMaterial,
   createLessonMaterial
 };

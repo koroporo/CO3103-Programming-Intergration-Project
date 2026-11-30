@@ -423,7 +423,31 @@ async function createAssessment(body, user) {
 }
 
 
-async function listAvailableAssessments(learnerId) {
+async function listAvailableAssessments(userId, role = "learner") {
+  if (role === "instructor") {
+    const result = await pool.query(
+      `SELECT assessments.id, assessments.title, assessments.course_id,
+              courses.title AS course_title, assessments.lesson_id,
+              lessons.title AS lesson_title, assessments.question_count,
+              assessments.time_limit_seconds, assessments.max_attempts,
+              assessments.passing_percent, assessments.opens_at, assessments.due_at
+       FROM assessments
+       JOIN courses ON courses.id = assessments.course_id
+       JOIN lessons ON lessons.id = assessments.lesson_id
+       WHERE assessments.status = 'published'
+         AND (
+           courses.instructor_id = $1
+           OR (courses.status = 'published' AND lessons.status = 'published')
+         )
+         AND (assessments.opens_at IS NULL OR assessments.opens_at <= NOW())
+         AND (assessments.due_at IS NULL OR assessments.due_at > NOW())
+       ORDER BY courses.title, lessons.id, assessments.created_at DESC`,
+      [userId],
+    );
+
+    return result.rows;
+  }
+
   const result = await pool.query(
     `SELECT assessments.id, assessments.title, assessments.course_id,
             courses.title AS course_title, assessments.lesson_id,
@@ -440,7 +464,7 @@ async function listAvailableAssessments(learnerId) {
        AND (assessments.opens_at IS NULL OR assessments.opens_at <= NOW())
        AND (assessments.due_at IS NULL OR assessments.due_at > NOW())
      ORDER BY courses.title, lessons.id, assessments.created_at DESC`,
-    [learnerId]
+    [userId]
   );
 
   return result.rows;

@@ -5,7 +5,6 @@ import ielts_1 from "../../assets/ielts_1.jpg";
 export default function InstructorStudio({ children }) {
     const navigate = useNavigate();
     const location = useLocation();
-    const [searchQuery, setSearchQuery] = useState("");
 
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -47,60 +46,6 @@ export default function InstructorStudio({ children }) {
 
     return (
         <div className="studio-container">
-            
-            {/* ================= HEADER BAR ================= */}
-            <header className="studio-header">
-                <div className="header-left">
-                    <span 
-                        className="logo-text" 
-                        onClick={() => navigate("/")}
-                        title="Trang chủ Instructor Studio"
-                    >
-                        ieltstrainer
-                    </span>
-                </div>
-
-                <div className="header-search">
-                    <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    <input 
-                        type="text" 
-                        placeholder="Search" 
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-
-                <div className="header-right">
-                    <button className="new-course-btn" onClick={()=>navigate("/general-Info")}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                            <line x1="12" y1="5" x2="12" y2="19"></line>
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                        New Course
-                    </button>
-
-                    <button 
-                        className="icon-btn bell-btn" 
-                        aria-label="Notifications"
-                        onClick={() => navigate("/notifications")}
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                        </svg>
-                    </button>
-
-                    <div 
-                        className="avatar-circle" 
-                        onClick={() => navigate("/my-account")} 
-                        title="My Account"
-                    ></div>
-                </div>
-            </header>
-
             {/* ================= MAIN BODY (SIDEBAR + CONTENT) ================= */}
             <div className="studio-body">
                 

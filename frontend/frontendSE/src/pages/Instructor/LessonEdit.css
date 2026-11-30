@@ -1,0 +1,28 @@
+.lesson-edit-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lesson-edit-error {
+  margin: 16px 28px 0;
+  color: #a32121;
+}
+
+.lesson-current-attachment {
+  margin: 0 0 10px;
+  color: #555;
+  font-size: 13px;
+}
+
+.lesson-material-edit {
+  margin-top: 16px;
+}
+
+.lesson-edit-form button:disabled,
+.lesson-modal-header button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}

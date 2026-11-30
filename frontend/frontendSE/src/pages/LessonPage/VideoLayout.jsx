@@ -16,7 +16,7 @@ export default function VideoLayout({ videourl, videoThumbnail }) {
         playsInline
         poster={videoThumbnail || undefined}
       >
-        <source src={videourl} type="video/mp4" />
+        <source src={videourl} />
         Your browser does not support the video tag.
       </video>
     </div>

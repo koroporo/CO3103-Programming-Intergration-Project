@@ -5,7 +5,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import "./QuizEditor.css";
-import ProfileButton from "../../../components/Profile/ProfileButton";
 
 import { createListeningPart, createPassage, MAX_SECTIONS, SKILLS } from "../data/quizDefaults";
 import {
@@ -19,7 +18,7 @@ import ReadingEditor from "./editors/ReadingEditor";
 import WritingEditor from "./editors/WritingEditor";
 import SpeakingEditor from "./editors/SpeakingEditor";
 import {
-    AlertCircleIcon, BackIcon, CheckCircleIcon, CloudCheckIcon, EyeIcon, PencilIcon, PlusIcon, SearchIcon, SendIcon, SkillIcon
+    AlertCircleIcon, BackIcon, CheckCircleIcon, CloudCheckIcon, EyeIcon, PencilIcon, PlusIcon, SendIcon, SkillIcon
 } from "./components/Icons";
 
 export default function QuizEditor() {
@@ -39,7 +38,6 @@ export default function QuizEditor() {
     const [saveState, setSaveState] = useState("saved"); // saved | saving | error
     const [editingTitle, setEditingTitle] = useState(false);
     const [publishIssues, setPublishIssues] = useState(null);
-    const [searchQuery, setSearchQuery] = useState("");
     const isFirstRender = useRef(true);
 
     // Tự lưu 0.6s sau lần thay đổi cuối
@@ -165,43 +163,6 @@ export default function QuizEditor() {
 
     return (
         <div className="qe-page">
-            {/* ================= HEADER ================= */}
-            {/* Giống header của Instructor Studio / Quiz Manager: logo | search | New Course · chuông · avatar */}
-            <header className="qe-header">
-                <span className="qe-logo" onClick={() => navigate("/instructor-studio")} title="Back to Instructor Studio">
-                    ieltstrainer
-                </span>
-
-                <label className="qe-header-search">
-                    <SearchIcon />
-                    <input
-                        type="text"
-                        placeholder="Search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </label>
-
-                <div className="qe-header-right">
-                    <button className="qe-new-course-btn" onClick={() => navigate("/instructor-studio")}>
-                        <PlusIcon />
-                        New Course
-                    </button>
-
-                    <button className="qe-bell-btn" aria-label="Notifications" onClick={() => navigate("/notifications")}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                        </svg>
-                    </button>
-
-                    {/* Avatar + menu dùng chung của nhóm */}
-                    <div className="qe-profile-slot">
-                        <ProfileButton />
-                    </div>
-                </div>
-            </header>
-
             {/* ================= SUB-HEADER: tên đề + tab kỹ năng + Publish ================= */}
             <div className="qe-subheader">
                 <div className="qe-title-block">

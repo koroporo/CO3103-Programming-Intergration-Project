@@ -1,0 +1,94 @@
+.course-edit-page {
+  min-height: 100vh;
+  background: #f7f7f7;
+  color: #222;
+}
+
+.course-edit-container {
+  width: min(760px, calc(100% - 32px));
+  margin: 32px auto;
+  padding: 28px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.course-edit-container h1 {
+  margin: 20px 0 8px;
+}
+
+.course-edit-container > p {
+  margin: 0 0 24px;
+  color: #666;
+}
+
+.course-edit-back {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #8c3d38;
+  cursor: pointer;
+  font: inherit;
+}
+
+.course-edit-form {
+  display: grid;
+  gap: 20px;
+}
+
+.course-edit-form label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.course-edit-form input,
+.course-edit-form textarea {
+  width: 100%;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  padding: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.course-edit-form textarea {
+  resize: vertical;
+}
+
+.course-edit-error {
+  margin-bottom: 20px;
+  color: #a32121;
+}
+
+.course-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.course-edit-actions button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #bbb;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.course-edit-actions button[type="submit"] {
+  border-color: #b5544b;
+  background: #b5544b;
+  color: #fff;
+}
+
+.course-edit-actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 600px) {
+  .course-edit-container {
+    padding: 20px;
+  }
+}
