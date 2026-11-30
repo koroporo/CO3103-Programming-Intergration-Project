@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import "./CourseManager.css";
 import CourseManagerSyllabus from "./CourseManagerSyllabus";
 import CourseManagerMaterial from "./CourseManagerMaterial";
+import BackNavigation from "../../components/Common/BackNavigation";
 import ielts_1 from "../../assets/ielts_1.jpg";
 import {
   createChapter,
@@ -93,8 +94,8 @@ export default function CourseManager() {
     [courseId],
   );
 
-  const reloadSyllabus = async () => {
-    setLoadingChapters(true);
+  const reloadSyllabus = async ({ silent = false } = {}) => {
+    if (!silent) setLoadingChapters(true);
     setSyllabusError("");
     try {
       const result = await fetchChaptersAndLessons();
@@ -111,7 +112,7 @@ export default function CourseManager() {
       setSyllabusErrorForId(courseId);
       return false;
     } finally {
-      setLoadingChapters(false);
+      if (!silent) setLoadingChapters(false);
     }
   };
 
@@ -222,13 +223,9 @@ export default function CourseManager() {
   return (
     <div className="course-detail-container">
       <main className="course-detail-content">
-        <button
-          className="back-to-courses-btn"
-          type="button"
-          onClick={() => navigate("/instructor-studio")}
-        >
-          Back to My Courses
-        </button>
+        <BackNavigation to="/instructor-studio">
+          Back to my courses
+        </BackNavigation>
 
         {currentCourseError && (
           <div className="course-feedback course-feedback--error" role="alert">

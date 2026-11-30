@@ -216,6 +216,46 @@ export async function updateLesson(
   );
 }
 
+export async function reorderChapter(
+  chapterId,
+  position,
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  return requestJson(
+    `/courses/chapter/${chapterId}/position`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ position }),
+      signal,
+    },
+    fetchImpl,
+    baseUrl,
+    "Could not reorder chapter",
+  );
+}
+
+export async function reorderLesson(
+  lessonId,
+  position,
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  return requestJson(
+    `/courses/lesson/${lessonId}/position`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ position }),
+      signal,
+    },
+    fetchImpl,
+    baseUrl,
+    "Could not reorder lesson",
+  );
+}
+
 export function getVideoDuration(videoFile) {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video");

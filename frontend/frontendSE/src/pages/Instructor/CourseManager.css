@@ -285,33 +285,6 @@
     margin: 6px 0 0 0;
 }
 
-/* ================= BACK BUTTON ================= */
-.back-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: none;
-    border: none;
-    padding: 6px 10px 6px 4px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #64748b;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: color 0.2s, background-color 0.2s;
-}
-
-.back-btn:hover {
-    color: #b84a48;
-    background-color: #fef2f2;
-}
-
-.back-btn svg {
-    width: 18px;
-    height: 18px;
-}
-
 /* ================= LESSON EDIT MODAL ================= */
 .lesson-modal-backdrop {
     position: fixed;
@@ -529,33 +502,9 @@
     }
 }
 
-.back-to-courses-btn:focus-visible,
 .course-detail-content button:focus-visible {
     outline: 3px solid rgba(184, 74, 72, 0.45);
     outline-offset: 3px;
-}
-
-.back-to-courses-btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 40px;
-    margin: 0 0 22px;
-    padding: 8px 14px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #fff;
-    color: #475569;
-    cursor: pointer;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
-}
-
-.back-to-courses-btn:hover {
-    border-color: #b84a48;
-    background: #fef7f7;
-    color: #8b1a1a;
 }
 
 .course-feedback {

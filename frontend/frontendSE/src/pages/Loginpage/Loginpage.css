@@ -37,8 +37,8 @@
 .login-form button {
   padding: 12px;
   border: none;
+  fill:none;
   border-radius: 6px;
-  background-color: #2563eb;
   color: white;
   cursor: pointer;
 }
@@ -65,15 +65,32 @@
 }
 
 
-.eye-icon {
+.login-form .eye-icon {
   position: absolute;
   right: 12px; 
   top: 50%; 
-  transform: translateY(-50%); 
-  color: #6b7280; 
-  cursor: pointer; 
   display: flex;
   align-items: center;
+  transform: translateY(-50%);
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+}
+
+.login-form .eye-icon:hover {
+  background: transparent;
+}
+
+.login-form .eye-icon:focus-visible {
+  outline: 2px solid #8a1515;
+  outline-offset: 1px;
 }
 
 
@@ -81,6 +98,8 @@
   display: flex;
   align-items: center;
   text-align: center;
+  background-color: #ffffff;
+
   color: #94a3b8; /* Màu xám nhạt */
   font-size: 11px; /* Chữ nhỏ */
   font-weight: 600;

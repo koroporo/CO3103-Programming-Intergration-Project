@@ -4,23 +4,6 @@
   margin: 36px auto 64px;
 }
 
-.course-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 24px;
-  color: #800600;
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-/* .course-page__back:hover,
-.course-detail__catalog-link:hover {
-  text-decoration: underline;
-} */
-
-.course-page__back:focus-visible,
 .course-detail__catalog-link:focus-visible {
   border-radius: 2px;
   outline: 3px solid #800600;

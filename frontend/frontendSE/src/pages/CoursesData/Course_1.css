@@ -673,33 +673,6 @@
     background-color: #6f1414;
 }
 
-/* ================= BACK BUTTON ================= */
-.back-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: none;
-    border: none;
-    padding: 6px 10px 6px 4px;
-    margin-bottom: 16px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #64748b;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: color 0.2s, background-color 0.2s;
-}
-
-.back-btn:hover {
-    color: #b84a48;
-    background-color: #fef2f2;
-}
-
-.back-btn svg {
-    width: 18px;
-    height: 18px;
-}
-
 /* ================= LESSON EDIT MODAL ================= */
 .lesson-modal-backdrop {
     position: fixed;

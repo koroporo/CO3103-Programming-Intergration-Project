@@ -92,6 +92,50 @@ async function updateLesson(req, res) {
   }
 }
 
+async function updateChapterPosition(req, res) {
+  try {
+    const updatedChapter = await courseService.updateChapterPosition(
+      req.params.chapterId,
+      req.body,
+      req.user,
+    );
+
+    return res.status(200).json({
+      message: "Chapter position updated successfully",
+      data: updatedChapter,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Update chapter position error:", error);
+    return res.status(500).json({ message: "Failed to update chapter position" });
+  }
+}
+
+async function updateLessonPosition(req, res) {
+  try {
+    const updatedLesson = await courseService.updateLessonPosition(
+      req.params.lessonId,
+      req.body,
+      req.user,
+    );
+
+    return res.status(200).json({
+      message: "Lesson position updated successfully",
+      data: updatedLesson,
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
+    console.error("Update lesson position error:", error);
+    return res.status(500).json({ message: "Failed to update lesson position" });
+  }
+}
+
 async function createMaterial(req, res) {
   const createdMaterial = await courseService.createMaterial(
     req.body,
@@ -540,6 +584,8 @@ module.exports = {
   createChapter,
   createLesson,
   updateLesson,
+  updateChapterPosition,
+  updateLessonPosition,
   createMaterial,
   getLessonContent,
   publishCourse,

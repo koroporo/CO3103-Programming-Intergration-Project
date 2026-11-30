@@ -6,23 +6,42 @@
 }
 
 .syllabus-list {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
+    margin-left: 22px;
+    padding-left: 12px;
+}
+
+.syllabus-list::before {
+    position: absolute;
+    top: -20px;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: #e2e8f0;
+    content: "";
+}
+
+.syllabus-list:empty::before {
+    display: none;
 }
 
 .lesson-card {
+    position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: 20px;
+    align-items: center;
+    gap: 14px;
     cursor: pointer;
-    border-radius: 8px;
-    transition: background-color 0.2s, box-shadow 0.2s;
+    border-radius: 4px;
+    padding: 10px;
+    transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .lesson-card:hover {
     background-color: #f8fafc;
-    box-shadow: 0 0 0 8px #f8fafc;
+    box-shadow: 0 0 0 2px #f8fafc;
 }
 
 .lesson-card:focus-visible {
@@ -30,11 +49,76 @@
     outline-offset: 4px;
 }
 
+.lesson-card--dragging {
+    opacity: 0.28;
+}
+
+.lesson-card--menu-open,
+.chapter-section--menu-open {
+    z-index: 10;
+}
+
+.lesson-card--drop-before::before,
+.lesson-card--drop-after::after,
+.chapter-section--drop-before::before,
+.chapter-section--drop-after::after {
+    position: absolute;
+    right: 12px;
+    left: 12px;
+    height: 2px;
+    border-radius: 999px;
+    background: #2563eb;
+    content: "";
+    pointer-events: none;
+    z-index: 2;
+}
+
+.lesson-card--drop-before::before { top: -8px; }
+.lesson-card--drop-after::after { bottom: -8px; }
+.chapter-section--drop-before::before { top: -13px; }
+.chapter-section--drop-after::after { bottom: -13px; }
+
+.chapter-section--dragging {
+    opacity: 0.28;
+}
+
+.syllabus-drag-overlay {
+    display: flex;
+    min-width: 220px;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.2);
+    font-size: 14px;
+    font-weight: 700;
+    pointer-events: none;
+    transform: scale(1.02);
+}
+
+.syllabus-drag-overlay__grip {
+    display: flex;
+    color: #64748b;
+}
+
+.syllabus-drag-overlay__grip svg {
+    width: 12px;
+    height: 12px;
+}
+
+.chapter-section--drag-source .syllabus-list,
+.chapter-section--drag-source .add-lesson-wrapper {
+    visibility: hidden;
+}
+
 .lesson-thumb-card {
     width: 140px;
     height: 85px;
     background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
-    border-radius: 8px;
+    border-radius: 4%;
     position: relative;
     padding: 8px;
     flex-shrink: 0;
@@ -115,7 +199,7 @@
 .lesson-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin-left: auto;
     flex-shrink: 0;
 }
@@ -145,17 +229,191 @@
 .btn-delete:hover { background-color: #f8d7d5; }
 
 .btn-drag-handle {
-    background: none;
-    border: none;
-    color: #94a3b8;
-    padding: 4px;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    appearance: none;
+    background: transparent;
+    color: #c4c9d0;
     cursor: grab;
+    touch-action: none;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
 
-.btn-drag-handle svg { width: 16px; height: 16px; }
+.btn-drag-handle:hover {
+    background: #f4f5f6;
+    color: #667085;
+}
+
+.btn-drag-handle:active,
+.lesson-card--dragging .btn-drag-handle,
+.chapter-section--dragging .btn-drag-handle {
+    background: #e2e8f0;
+    cursor: grabbing;
+}
+
+.btn-drag-handle:focus-visible {
+    outline: 3px solid rgba(184, 74, 72, 0.35);
+    outline-offset: 2px;
+}
+
+.btn-drag-handle svg { width: 12px; height: 12px; }
+
+.lesson-drag-handle {
+    align-self: center;
+}
+
+.syllabus-overflow {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.syllabus-overflow__trigger {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    font: inherit;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.syllabus-overflow__trigger:hover,
+.syllabus-overflow__trigger[aria-expanded="true"] {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.syllabus-overflow__trigger:focus-visible,
+.syllabus-overflow__menu button:focus-visible {
+    outline: 3px solid rgba(184, 74, 72, 0.32);
+    outline-offset: 2px;
+}
+
+.syllabus-overflow__trigger:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.syllabus-overflow__menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    right: 0;
+    display: flex;
+    min-width: 168px;
+    flex-direction: column;
+    padding: 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.syllabus-overflow__menu button {
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+}
+
+.syllabus-overflow__menu button:hover:not(:disabled) {
+    background: #f1f5f9;
+}
+
+.syllabus-overflow__menu button:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.lesson-status-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.lesson-status-badge--draft {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.syllabus-undo-toast {
+    position: fixed;
+    z-index: 1100;
+    right: 24px;
+    bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 8px 10px 8px 16px;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    background: #0f172a;
+    color: #fff;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.24);
+    font-size: 14px;
+}
+
+.syllabus-undo-toast button {
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #0f172a;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.syllabus-undo-toast button:disabled {
+    cursor: wait;
+    opacity: 0.7;
+}
+
+.syllabus-undo-toast .syllabus-undo-toast__dismiss {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 20px;
+}
+
+.syllabus-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
 
 .add-lesson-wrapper {
     display: flex;
@@ -208,8 +466,17 @@
 .chapter-section {
     padding: 20px;
     border: 1px solid #e8edf3;
-    border-radius: 12px;
+    border-radius: 4px;
     background: #fff;
+}
+
+.chapter-section--drop-target {
+    border-color: #b84a48;
+    box-shadow: 0 0 0 3px rgba(184, 74, 72, 0.14);
+}
+
+.chapter-drag-handle {
+    flex-shrink: 0;
 }
 
 .add-chapter-section h3 {
@@ -222,7 +489,7 @@
     min-height: 40px;
     padding: 9px 16px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 4px;
     background: #b84a48;
     color: #fff;
     cursor: pointer;
@@ -284,16 +551,22 @@
 }
 
 .chapter-section {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 20px;
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .chapter-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
+}
+
+.chapter-header > div {
+    min-width: 0;
+    flex: 1;
 }
 
 .chapter-header h2 {
@@ -307,16 +580,13 @@
     font-size: 13px;
 }
 
-.chapter-section .edit-course-btn {
-    padding: 7px 14px;
-    font-size: 13px;
-}
-
-.chapter-section .edit-course-btn:disabled,
-.btn-delete:disabled,
 .btn-drag-handle:disabled {
     cursor: not-allowed;
     opacity: 0.52;
+}
+
+.syllabus-undo-toast__dismiss:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
 }
 
 .add-lesson-wrapper {
@@ -345,24 +615,28 @@
 @media (max-width: 760px) {
     .lesson-card {
         flex-wrap: wrap;
-        gap: 14px;
+        gap: 10px;
     }
 
     .lesson-details {
-        min-width: calc(100% - 160px);
+        min-width: 0;
+        flex: 1 1 calc(100% - 180px);
     }
 
     .lesson-actions {
         flex-wrap: wrap;
-        width: 100%;
+        width: auto;
         margin-left: 0;
+    }
+
+    .chapter-header {
+        flex-wrap: wrap;
     }
 }
 
 @media (max-width: 540px) {
     .chapter-header {
-        align-items: flex-start;
-        flex-direction: column;
+        gap: 8px;
     }
 
     .add-chapter-form {
@@ -379,11 +653,37 @@
     }
 
     .lesson-details {
-        min-width: calc(100% - 114px);
+        flex-basis: calc(100% - 180px);
     }
 
     .lesson-modal-footer {
         flex-wrap: wrap;
+    }
+
+    .syllabus-undo-toast {
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        justify-content: space-between;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lesson-card,
+    .chapter-section,
+    .btn-drag-handle,
+    .syllabus-overflow__trigger {
+        transition: none;
+    }
+
+    .lesson-card--dragging,
+    .chapter-section--dragging {
+        transform: none;
+    }
+
+    .syllabus-drag-overlay {
+        transform: none;
+        box-shadow: none;
     }
 }
 /* =========================================================

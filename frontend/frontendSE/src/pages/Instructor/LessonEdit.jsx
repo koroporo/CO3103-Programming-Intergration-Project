@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import BackNavigation from "../../components/Common/BackNavigation";
 import {
   addLessonMaterial,
   getLessonContent,
@@ -283,13 +284,12 @@ export default function LessonEdit() {
             </form>
           ) : (
             <div className="lesson-modal-footer">
-              <button
-                className="cancel-lesson-btn"
-                type="button"
-                onClick={() => navigate(`/course-manager/${courseId}`)}
+              <BackNavigation
+                to={`/course-manager/${courseId}`}
+                className="back-navigation--compact"
               >
-                Back to Course
-              </button>
+                Back to course
+              </BackNavigation>
             </div>
           )}
         </section>

@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Comments from "./Comments";
 import VideoLayout from "./VideoLayout";
 import SlideLayout from "./SlideLayout";
+import BackNavigation from "../../components/Common/BackNavigation";
 import {
   getCourseApiUrl,
   getCourseAssetUrl,
@@ -235,15 +236,9 @@ export default function Lesson() {
   if (error || !lesson) {
     return (
       <div className="lesson-page-container">
-        <a
-          className="lesson-page__back"
-          href={`/courses/${courseId}`}
-        >
-          <span aria-hidden="true">
-            ←
-          </span>{" "}
+        <BackNavigation to={`/courses/${courseId}`}>
           Back to course
-        </a>
+        </BackNavigation>
 
         <p>
           {error ||
@@ -259,15 +254,9 @@ export default function Lesson() {
       {/* ========================================================
           Back to course
       ======================================================== */}
-      <a
-        className="lesson-page__back"
-        href={`/courses/${courseId}`}
-      >
-        <span aria-hidden="true">
-          ←
-        </span>{" "}
+      <BackNavigation to={`/courses/${courseId}`}>
         Back to course
-      </a>
+      </BackNavigation>
 
       {/* ========================================================
           Lesson header

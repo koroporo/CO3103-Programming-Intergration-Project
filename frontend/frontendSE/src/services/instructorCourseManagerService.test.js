@@ -11,6 +11,8 @@ import {
   getLessonContent,
   getCourseSyllabus,
   publishLesson,
+  reorderChapter,
+  reorderLesson,
   updateLesson,
   updateLessonMaterial,
   updateLessonVideo,
@@ -148,6 +150,31 @@ test("updateLesson sends lesson fields through a credentialed PATCH", async () =
   assert.equal(request.options.method, "PATCH");
   assert.equal(request.options.credentials, "include");
   assert.deepEqual(JSON.parse(request.options.body), lessonData);
+});
+
+test("reorder APIs send the target 1-based position", async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    return jsonResponse({ message: "position updated" });
+  };
+
+  await reorderChapter(12, 2, {
+    baseUrl: "http://api.test",
+    fetchImpl,
+  });
+  await reorderLesson(45, 3, {
+    baseUrl: "http://api.test",
+    fetchImpl,
+  });
+
+  assert.equal(calls[0].url, "http://api.test/courses/chapter/12/position");
+  assert.equal(calls[0].options.method, "PATCH");
+  assert.equal(calls[0].options.credentials, "include");
+  assert.deepEqual(JSON.parse(calls[0].options.body), { position: 2 });
+  assert.equal(calls[1].url, "http://api.test/courses/lesson/45/position");
+  assert.equal(calls[1].options.method, "PATCH");
+  assert.deepEqual(JSON.parse(calls[1].options.body), { position: 3 });
 });
 
 test("lesson video APIs upload selected files with their duration", async () => {

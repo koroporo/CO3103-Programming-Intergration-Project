@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import BackNavigation from "../../components/Common/BackNavigation";
 import {
   getCourse,
   updateCourse,
@@ -78,13 +79,9 @@ export default function CourseEdit() {
   return (
     <div className="course-edit-page">
       <main className="course-edit-container">
-        <button
-          className="course-edit-back"
-          type="button"
-          onClick={() => navigate(`/course-manager/${courseId}`)}
-        >
-          Back to Course
-        </button>
+        <BackNavigation to={`/course-manager/${courseId}`}>
+          Back to course
+        </BackNavigation>
         <h1>Edit Course</h1>
         <p>Update your course details.</p>
 

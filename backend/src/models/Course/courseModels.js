@@ -539,6 +539,123 @@ async function updateLesson(data, lessonId, instructorId) {
   return result.rows[0];
 }
 
+async function reorderItems(
+  client,
+  table,
+  parentColumn,
+  parentId,
+  itemId,
+  position,
+) {
+  const result = await client.query(
+    `SELECT id, position
+     FROM ${table}
+     WHERE ${parentColumn} = $1
+     ORDER BY position, id
+     FOR UPDATE`,
+    [parentId],
+  );
+  const items = result.rows;
+  const currentIndex = items.findIndex(
+    (item) => String(item.id) === String(itemId),
+  );
+
+  if (currentIndex === -1) {
+    return null;
+  }
+  if (position > items.length) {
+    const error = new Error(`position must be between 1 and ${items.length}`);
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const [movedItem] = items.splice(currentIndex, 1);
+  items.splice(position - 1, 0, movedItem);
+
+  // Move through negative positions first to avoid collisions on the unique index.
+  await client.query(
+    `UPDATE ${table}
+     SET position = -position
+     WHERE ${parentColumn} = $1`,
+    [parentId],
+  );
+
+  for (const [index, item] of items.entries()) {
+    await client.query(
+      `UPDATE ${table}
+       SET position = $1
+       WHERE id = $2 AND ${parentColumn} = $3`,
+      [index + 1, item.id, parentId],
+    );
+  }
+
+  const updated = await client.query(
+    `SELECT * FROM ${table} WHERE id = $1 AND ${parentColumn} = $2`,
+    [itemId, parentId],
+  );
+  return updated.rows[0] ?? null;
+}
+
+async function reorderChapterPosition(chapterId, courseId, position) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM courses WHERE id = $1 FOR UPDATE", [
+      courseId,
+    ]);
+    const chapter = await reorderItems(
+      client,
+      "chapters",
+      "course_id",
+      courseId,
+      chapterId,
+      position,
+    );
+    if (!chapter) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    await client.query("COMMIT");
+    return chapter;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function reorderLessonPosition(lessonId, chapterId, position) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM chapters WHERE id = $1 FOR UPDATE", [
+      chapterId,
+    ]);
+    const lesson = await reorderItems(
+      client,
+      "lessons",
+      "chapter_id",
+      chapterId,
+      lessonId,
+      position,
+    );
+    if (!lesson) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    await client.query("COMMIT");
+    return lesson;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 // POST: Create a lesson material.
 async function createMaterial(data) {
   const sql = `
@@ -777,6 +894,8 @@ module.exports = {
   createLessonVideo,
   updateLessonVideo,
   updateLesson,
+  reorderChapterPosition,
+  reorderLessonPosition,
   updateLessonMaterial,
   createMaterial,
 

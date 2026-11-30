@@ -340,6 +340,7 @@ module.exports = {
   createError,
   validateBody,
   positiveId,
+  positiveInteger,
   validateCourse,
   validateCourseUpdate,
   validateChapter,

@@ -3,23 +3,6 @@
   margin: 32px auto 64px;
 }
 
-.course-page__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 24px;
-  color: #800600;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: opacity 0.15s;
-}
-
-.course-page__back:hover {
-  opacity: 0.8;
-  text-decoration: underline;
-}
-
 .course-page__not-found {
   padding: 48px 0;
   text-align: center;

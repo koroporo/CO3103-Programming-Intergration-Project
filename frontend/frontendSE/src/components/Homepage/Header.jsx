@@ -23,11 +23,23 @@ function AddIcon() {
   );
 }
 
+function StudioIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+  );
+}
+
 export default function Header({ variant = "learner" }) {
-  const { isLoggedIn, isAuthLoading } = useAuth();
+  const { isLoggedIn, isAuthLoading, user } = useAuth();
   const navigate = useNavigate();
   const isInstructor = variant === "instructor";
   const isAdmin = variant === "admin";
+  const canAccessInstructorStudio = user?.role === "instructor";
 
   return (
     <header className={`site-header site-header--${variant}`}>
@@ -45,6 +57,12 @@ export default function Header({ variant = "learner" }) {
       {!isAdmin && <SearchBar />}
 
       <div className="site-header__actions">
+        {(isInstructor) && (
+          <Link className="site-header__studio-link" to="/instructor-studio">
+            <StudioIcon />
+            Instructor Studio
+          </Link>
+        )}
         {isInstructor && (
           <button
             className="site-header__new-course"

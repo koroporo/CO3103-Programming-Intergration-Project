@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import BackNavigation from "../../components/Common/BackNavigation";
 import "./CoursePage.css";
 
 export default function CourseDetail() {
@@ -55,9 +56,7 @@ useEffect(() => {
   if (error) {
     return (
       <div className="course-page">
-        <Link className="course-page__back" to="/">
-          <span aria-hidden="true">←</span> Back to courses
-        </Link>
+        <BackNavigation to="/">Back to courses</BackNavigation>
         <p role="alert">{error}</p>
       </div>
     );
@@ -84,9 +83,7 @@ useEffect(() => {
 
   return (
     <div className="course-page">
-      <Link className="course-page__back" to="/">
-        <span aria-hidden="true">←</span> Back to courses
-      </Link>
+      <BackNavigation to="/">Back to courses</BackNavigation>
 
       <article className="course-detail">
         <div className="course-detail__media">

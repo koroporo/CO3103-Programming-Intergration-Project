@@ -2,6 +2,8 @@ const courseModel = require("../../models/Course/courseModels");
 
 const {
   createError,
+  validateBody,
+  positiveInteger,
   validateCourse,
   validateCourseUpdate,
   validateChapter,
@@ -223,6 +225,60 @@ async function updateLesson(id, body, user) {
     data,
     lessonId,
     user.id,
+  );
+  if (!updatedLesson) {
+    throw createError(404, "Lesson not found");
+  }
+
+  return updatedLesson;
+}
+
+function validatePositionUpdate(body) {
+  validateBody(body);
+  const unsupportedFields = Object.keys(body).filter(
+    (field) => field !== "position",
+  );
+  if (unsupportedFields.length > 0) {
+    throw createError(
+      400,
+      `Unsupported position field(s): ${unsupportedFields.join(", ")}`,
+    );
+  }
+
+  return positiveInteger(body.position, "position");
+}
+
+async function updateChapterPosition(id, body, user) {
+  const chapterId = positiveId(id, "chapter_id");
+  const position = validatePositionUpdate(body);
+  const course = await courseModel.findCourseByChapterId(chapterId);
+
+  if (!course) {
+    throw createError(404, "Chapter not found");
+  }
+  if (String(course.instructor_id) !== String(user.id)) {
+    throw createError(403, "You can only reorder chapters in your own courses");
+  }
+
+  const updatedChapter = await courseModel.reorderChapterPosition(
+    chapterId,
+    course.id,
+    position,
+  );
+  if (!updatedChapter) {
+    throw createError(404, "Chapter not found");
+  }
+
+  return updatedChapter;
+}
+
+async function updateLessonPosition(id, body, user) {
+  const position = validatePositionUpdate(body);
+  const { lessonId, lesson } = await getOwnedLesson(id, user);
+  const updatedLesson = await courseModel.reorderLessonPosition(
+    lessonId,
+    lesson.chapter_id,
+    position,
   );
   if (!updatedLesson) {
     throw createError(404, "Lesson not found");
@@ -463,6 +519,8 @@ module.exports = {
   createChapter,
   createLesson,
   updateLesson,
+  updateChapterPosition,
+  updateLessonPosition,
   createLessonVideo,
   updateLessonVideo,
   updateLessonMaterial,

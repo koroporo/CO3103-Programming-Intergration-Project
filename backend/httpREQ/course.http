@@ -124,3 +124,21 @@ Content-Type: application/json
   "is_required": false,
   "position": 2
 }
+
+### Reorder a chapter in its course (positions are 1-based)
+PATCH {{baseUrl}}/courses/chapter/{{createChapter.response.body.$.data.id}}/position
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "position": 1
+}
+
+### Reorder a lesson within its chapter (positions are 1-based)
+PATCH {{baseUrl}}/courses/lesson/{{createLesson.response.body.$.data.id}}/position
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "position": 1
+}

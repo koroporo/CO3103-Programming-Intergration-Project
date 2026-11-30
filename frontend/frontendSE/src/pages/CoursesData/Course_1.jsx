@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Course_1.css";
+import BackNavigation from "../../components/Common/BackNavigation";
 
 // Import hình ảnh từ assets
 import ielts_1 from "../../assets/ielts_1.jpg";
@@ -397,16 +398,9 @@ export default function Course_1() {
             <main className="course-detail-content">
 
                 {/* NÚT QUAY VỀ INSTRUCTOR STUDIO */}
-                <button
-                    className="back-btn"
-                    onClick={() => navigate("/instructor-studio")}
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="19" y1="12" x2="5" y2="12"></line>
-                        <polyline points="12 19 5 12 12 5"></polyline>
-                    </svg>
-                    Back to My Courses
-                </button>
+                <BackNavigation to="/instructor-studio">
+                    Back to my courses
+                </BackNavigation>
 
                 {/* BANNER KHÓA HỌC */}
                 <div className="course-main-info">

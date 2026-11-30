@@ -89,6 +89,18 @@ router.patch(
   courseController.updateLesson
 );
 router.patch(
+  "/chapter/:chapterId/position",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.updateChapterPosition
+);
+router.patch(
+  "/lesson/:lessonId/position",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.updateLessonPosition
+);
+router.patch(
   "/lesson/:lessonId/video",
   authenticate,
   authorizeRoles("instructor"),

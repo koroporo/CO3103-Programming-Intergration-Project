@@ -8,6 +8,7 @@ import CourseSyllabus from "./CourseSyllabus";
 import CourseMaterials from "./CourseMaterials";
 import EnrollButton from "../../components/CoursePage/EnrollButton";
 import { useEnrollStatus } from "../../components/CoursePage/EnrollButton/useEnrollStatus";
+import BackNavigation from "../../components/Common/BackNavigation";
 
 export default function Course() {
   const { courseId } = useParams();
@@ -118,9 +119,7 @@ export default function Course() {
   if (error) {
     return (
       <div className="course-page">
-        <Link className="course-page__back" to="/">
-          <span aria-hidden="true">←</span> Back to courses
-        </Link>
+        <BackNavigation to="/">Back to courses</BackNavigation>
         <p role="alert">{error}</p>
       </div>
     );
@@ -129,9 +128,7 @@ export default function Course() {
   if (!course) {
     return (
       <div className="course-page">
-        <Link className="course-page__back" to="/">
-          <span aria-hidden="true">←</span> Back to courses
-        </Link>
+        <BackNavigation to="/">Back to courses</BackNavigation>
         <p className="course-page__not-found">Course not found.</p>
       </div>
     );
@@ -153,9 +150,7 @@ export default function Course() {
 
   return (
     <div className="course-page">
-      <Link className="course-page__back" to="/">
-        <span aria-hidden="true">←</span> Back to courses
-      </Link>
+      <BackNavigation to="/">Back to courses</BackNavigation>
 
       <article className="course-detail">
         <img

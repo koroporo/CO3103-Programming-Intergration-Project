@@ -48,6 +48,7 @@
 }
 
 .site-header__new-course,
+.site-header__studio-link,
 .site-header__icon-button {
   display: inline-flex;
   align-items: center;
@@ -73,9 +74,30 @@
   background: #9f423e;
 }
 
+.site-header__studio-link {
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: #800600;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-header__studio-link:hover {
+  background: #fef2f2;
+}
+
 .site-header__new-course svg {
   width: 15px;
   height: 15px;
+}
+
+.site-header__studio-link svg {
+  width: 17px;
+  height: 17px;
 }
 
 .site-header__icon-button {
@@ -98,6 +120,7 @@
 
 .site-header__new-course:focus-visible,
 .site-header__icon-button:focus-visible,
+.site-header__studio-link:focus-visible,
 .site-header__brand:focus-visible {
   outline: 3px solid rgba(184, 74, 72, 0.35);
   outline-offset: 3px;
@@ -139,5 +162,12 @@
     min-height: 34px;
     padding: 6px 10px;
     font-size: 12px;
+  }
+
+  .site-header__studio-link {
+    gap: 5px;
+    min-height: 34px;
+    padding: 6px 4px;
+    font-size: 11px;
   }
 }
