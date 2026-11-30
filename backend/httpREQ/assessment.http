@@ -44,9 +44,9 @@ Authorization: Bearer {{token}}
 }
 
 
-@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU4NTQ1OTcsImV4cCI6MTc5NTg1NTQ5N30.yGkGGGRu3usYEDHVzRsrON01-KhfluboLnAjnQNeV4Q
+@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU5NzM3NzUsImV4cCI6MTc5NTk3NDY3NX0.bDzkqjQJSMyLM0tzAblmeXrxrtArxYBVi1Y-IofGXGAyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTU5NzIxNjYsImV4cCI6MTc5NTk3MzA2Nn0.heYTUCu3HBYe8U2mv_Hdl6PCZMe821nWM5b5KfdQ7-Q
 
-### Learner login
+####
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json
 
@@ -55,14 +55,13 @@ Content-Type: application/json
   "password": "phuc2006"
 }
 
-
 ### 1. Get published assessments --> WORK
 GET {{baseUrl}}/assessments/
 Authorization: Bearer {{learnerToken}}
 
 
 ### 2. Start assessment --> WORK
-POST {{baseUrl}}/assessments/5/attempts
+POST {{baseUrl}}/assessments/7/attempts
 Authorization: Bearer {{learnerToken}}
 Content-Type: application/json
 
@@ -71,7 +70,7 @@ Content-Type: application/json
 
 ### 3. Get attempt
 # Replace {{attemptId}} with the id returned from step 2 --> NOT CHECK
-GET {{baseUrl}}/assessments/attempts/13
+GET {{baseUrl}}/assessments/attempts/26
 Authorization: Bearer {{learnerToken}}
 
 
@@ -80,38 +79,30 @@ Authorization: Bearer {{learnerToken}}
 # attempt_question_id and selected_option_id
 # returned by step 2 or step 3.
 
-PUT {{baseUrl}}/assessments/attempts/13/answers
+PUT {{baseUrl}}/assessments/attempts/26/answers
 Authorization: Bearer {{learnerToken}}
 Content-Type: application/json
 
 {
   "answers": [
     {
-      "attempt_question_id": 12,
-      "selected_option_id": 27
-    },
-    {
-      "attempt_question_id": 13,
-      "selected_option_id": 31
+      "attempt_question_id": "32",
+      "text": "hello world"
     }
   ]
 }
 
 
-### 5. Submit attempt
-POST {{baseUrl}}/assessments/attempts/13/submit
+### 5 Submit assessment --> TEST
+POST {{baseUrl}}/assessments/attempts/18/submit
 Authorization: Bearer {{learnerToken}}
 Content-Type: application/json
 
 {
   "answers": [
     {
-      "attempt_question_id": 12,
-      "selected_option_id": 27
-    },
-    {
-      "attempt_question_id": 13,
-      "selected_option_id": 31
+      "attempt_question_id": "20",
+      "selected_option_id": "33"
     }
   ]
 }

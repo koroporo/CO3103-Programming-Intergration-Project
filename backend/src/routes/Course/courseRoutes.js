@@ -304,4 +304,9 @@ router.post(
   courseCompletionController.completeCourse,
 );
 
+
+// COURSE DELETION
+
+
+
 module.exports = router;

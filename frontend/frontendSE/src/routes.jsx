@@ -28,10 +28,11 @@ import CourseGeneralInfo from "./pages/Instructor/CourseGeneralInfo";
 import CourseManager from "./pages/Instructor/CourseManager";
 import CourseEdit from "./pages/Instructor/CourseEdit";
 import LessonEdit from "./pages/Instructor/LessonEdit";
-import LessonQuizBuilder from "./pages/Instructor/LessonQuizBuilder";
+import SiteLayout from "./layouts/SiteLayout";
 import QuizTaking from "./pages/Quizzes/QuizTaking";
 import QuizResult from "./pages/Quizzes/QuizResult";
-import SiteLayout from "./layouts/SiteLayout";
+import AssessmentBuilder from "./pages/Instructor/AssessmentBuilder";
+import WritingTaking from "./pages/Quizzes/WritingTaking";
 
 export default function AppRoutes() {
   return (
@@ -58,6 +59,10 @@ export default function AppRoutes() {
           element={<QuizTaking />}
         />
         <Route
+          path="/courses/:courseId/lesson/:lessonId/writing/:assessmentId"
+          element={<WritingTaking />}
+        />
+        <Route
           path="/assessments/attempts/:attemptId/result"
           element={<QuizResult />}
         />
@@ -78,7 +83,7 @@ export default function AppRoutes() {
         />
         <Route
           path="/course-manager/:courseId/lesson/:lessonId/quiz/create"
-          element={<LessonQuizBuilder />}
+          element={<AssessmentBuilder />}
         />
       </Route>
 

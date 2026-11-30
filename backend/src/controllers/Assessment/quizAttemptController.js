@@ -52,8 +52,9 @@ async function submitAttempt(req, res) {
     req.user.id,
     req.body?.answers ?? []
   );
+
   res.json({
-    message: "Assessment submitted and graded",
+    message: "Assessment submitted successfully",
     data: {
       attempt_id: String(attempt.id),
       status: attempt.status,
