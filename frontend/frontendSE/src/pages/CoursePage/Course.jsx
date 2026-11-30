@@ -23,6 +23,13 @@ export default function Course() {
   const [completionError, setCompletionError] = useState("");
   const [completionResult, setCompletionResult] = useState(null);
 
+  // report
+  const [showReportModal, setShowReportModal] = useState(false);
+const [reportReason, setReportReason] = useState("");
+const [reportLoading, setReportLoading] = useState(false);
+const [reportError, setReportError] = useState("");
+const [reportSuccess, setReportSuccess] = useState("");
+
   //enrollment
   const enrollment = useEnrollStatus({ courseId: course?.id });
 
@@ -68,6 +75,51 @@ export default function Course() {
     setCompletionError("");
     setCompletionLoading(false);
   }, [courseId]);
+  
+  //report
+  async function handleSubmitReport() {
+  if (!reportReason.trim()) {
+    setReportError("Please enter a reason.");
+    return;
+  }
+
+  try {
+    setReportLoading(true);
+    setReportError("");
+    setReportSuccess("");
+
+    const response = await fetch(
+      `http://localhost:3000/courses/${course.id}/report`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          reason: reportReason.trim(),
+        }),
+      },
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to submit report.");
+    }
+
+    setReportSuccess("Report submitted successfully.");
+    setReportReason("");
+  } catch (err) {
+    setReportError(
+      err.message || "Failed to submit report.",
+    );
+  } finally {
+    setReportLoading(false);
+  }
+}
+
+
   // Completion
  async function handleCompleteCourse() {
   const requestedCourseId = course.id;
@@ -219,6 +271,19 @@ export default function Course() {
 
           <div className="enroll-button-container">
             <EnrollButton courseId={course.id} enrollment={enrollment} />
+            {enrollment.status === "enrolled" && (
+  <button
+    type="button"
+    className="course-report-button"
+    onClick={() => {
+      setShowReportModal(true);
+      setReportError("");
+      setReportSuccess("");
+    }}
+  >
+    Report Course
+  </button>
+)}
           </div>
           {enrollment.status === "enrolled" && (
             <div className="course-completion">
@@ -311,6 +376,67 @@ export default function Course() {
       )}
 
       {activeTab === "reviews" && <CourseReviews reviews={reviews} />}
+      {showReportModal && (
+  <div className="report-modal-overlay">
+    <div className="report-modal">
+
+      <h2>Report Course</h2>
+
+      <p>
+        Please tell us why you want to report this course.
+      </p>
+
+      <textarea
+        value={reportReason}
+        onChange={(e) => {
+          setReportReason(e.target.value);
+          setReportError("");
+        }}
+        placeholder="Enter your reason..."
+        rows={5}
+        disabled={reportLoading}
+      />
+
+      {reportError && (
+        <p className="report-error" role="alert">
+          {reportError}
+        </p>
+      )}
+
+      {reportSuccess && (
+        <p className="report-success">
+          {reportSuccess}
+        </p>
+      )}
+
+      <div className="report-modal-actions">
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowReportModal(false);
+            setReportReason("");
+            setReportError("");
+            setReportSuccess("");
+          }}
+          disabled={reportLoading}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSubmitReport}
+          disabled={reportLoading}
+        >
+          {reportLoading ? "Sending..." : "Send"}
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+)}
     </div>
   );
 }

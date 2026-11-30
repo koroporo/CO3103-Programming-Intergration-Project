@@ -204,3 +204,58 @@
     gap: 24px;
   }
 }
+
+.course-report-button {
+  margin-top: 10px;
+  padding: 8px 16px;
+  border: 1px solid #d9534f;
+  border-radius: 6px;
+  background: white;
+  color: #d9534f;
+  cursor: pointer;
+}
+
+.course-report-button:hover {
+  background: #d9534f;
+  color: white;
+}
+
+.report-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.report-modal {
+  width: min(500px, 90%);
+  padding: 24px;
+  background: white;
+  border-radius: 10px;
+}
+
+.report-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 10px;
+  resize: vertical;
+}
+
+.report-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.report-error {
+  color: #d9534f;
+}
+
+.report-success {
+  color: #198754;
+}

@@ -5,7 +5,8 @@ export default function NavigationPanel({ activeTab, setActiveTab }) {
   const navItems = [
     { id: 'user-management', label: 'User Management', icon: 'user' },
     { id: 'course-management', label: 'Course Management', icon: 'course' },
-    { id: 'report-audit', label: 'Reports & Audit Log', icon: 'report' },
+    { id: 'report', label: 'Report', icon: 'report' },
+    { id: 'audit', label: 'Audit', icon: 'report' },
     { id: 'instructor-request', label: 'Instructor Requests', icon: 'instructor' },
   ];
 

@@ -36,6 +36,7 @@ const videoUpload = multer({
     callback(null, file.mimetype.startsWith("video/"));
   },
 });
+const reportController = require("../../controllers/Report/reportController");
 
 // Search courses
 router.get("/search", courseController.searchCourses);
@@ -319,6 +320,25 @@ router.post(
 
 // COURSE DELETION
 
+
+// report
+router.post(
+  "/:id/report",
+  authenticate,
+  reportController.createReport,
+);
+
+router.get(
+  "/:id/report",
+  authenticate,
+  reportController.listReports,
+);
+
+router.get(
+  "/reports",
+  authenticate,
+  reportController.adminListReports,
+);
 
 
 module.exports = router;
