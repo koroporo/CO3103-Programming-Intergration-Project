@@ -30,6 +30,7 @@ export default function AssessmentBuilder() {
   // --------------------------------------------------
 
   const [assessmentType, setAssessmentType] = useState("quiz");
+  const [isFinal, setIsFinal] = useState(false);
 
   // --------------------------------------------------
   // Common fields
@@ -249,7 +250,7 @@ export default function AssessmentBuilder() {
         purpose: isQuiz
           ? "lesson_quiz"
           : "assignment",
-
+        is_final: isFinal,
         response_mode: isQuiz
           ? "quiz"
           : "file",
@@ -455,7 +456,16 @@ export default function AssessmentBuilder() {
               }
             />
           </div>
-
+              <div>
+  <label>
+    <input
+      type="checkbox"
+      checked={isFinal}
+      onChange={(e) => setIsFinal(e.target.checked)}
+    />
+    This is the final assessment
+  </label>
+</div>
           <div>
             <label>
               Due Date (optional)

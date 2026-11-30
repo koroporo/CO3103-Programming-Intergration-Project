@@ -284,6 +284,7 @@ async function createAssessment(body, user) {
          lesson_id,
          title,
          purpose,
+         is_final,
          response_mode,
          status,
          is_required,
@@ -300,12 +301,13 @@ async function createAssessment(body, user) {
          $4,
          $5,
          $6,
+         $7,
          'published',
          TRUE,
-         $7,
          $8,
          $9,
          $10,
+         $11,
          NOW()
        )
        RETURNING id,
@@ -313,6 +315,7 @@ async function createAssessment(body, user) {
                  course_id,
                  lesson_id,
                  purpose,
+                 is_final,
                  response_mode,
                  status,
                  question_count,
@@ -325,6 +328,7 @@ async function createAssessment(body, user) {
         data.lessonId,
         data.title,
         data.purpose,
+        data.isFinal,
         data.responseMode,
         data.questions.length,
         data.timeLimit,
@@ -479,6 +483,7 @@ async function listAvailableAssessments(userId, role = "learner") {
          assessments.opens_at,
          assessments.due_at,
          assessments.is_required,
+         assessments.is_final,
          assessments.created_at
        FROM assessments
        JOIN courses ON courses.id = assessments.course_id
@@ -520,6 +525,7 @@ async function listAvailableAssessments(userId, role = "learner") {
        assessments.due_at,
 
        assessments.is_required,
+       assessments.is_final,
        assessments.created_at
 
      FROM assessments
@@ -2443,7 +2449,8 @@ async function updateCourseProgress(client, attempt) {
 
   return { ...attempt, ...grade, status: "graded", submission_reason: timedOut ? "timeout" : "manual" };
 } */
-async function finalizeAttempt(
+// -->>>> NEED UPDATE FROM IS_FINAL
+  async function finalizeAttempt(
   client,
   attemptId,
   learnerId,
@@ -2718,6 +2725,8 @@ async function saveAttemptAnswers(
   return withTransaction(async (client) => finalizeAttempt(client, id, learnerId, answers));
 }
  */
+
+// -->>> NEED UPDATE FROM IS_FINAL
 async function submitAttempt(
   attemptId,
   learnerId,

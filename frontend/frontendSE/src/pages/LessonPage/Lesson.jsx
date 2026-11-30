@@ -715,62 +715,75 @@ export default function Lesson() {
                         )}
 
                         {/* ==================================================
-                            Attempt history
-                        ================================================== */}
+    Attempt history
+================================================== */}
 
-                        {!instructorView && attempts.length >
-                          0 && (
-                          <div className="lesson-quiz-history">
+{!instructorView && attempts.length > 0 && (
+  <div className="lesson-quiz-history">
 
-                            <h4>
-                              Attempt History
-                            </h4>
+    <h4>
+      Attempt History
+    </h4>
 
-                            {attempts.map(
-                              (
-                                attempt
-                              ) => (
-                                <div
-                                  key={
-                                    attempt.id
-                                  }
-                                  className="lesson-quiz-history-item"
-                                >
+    {attempts.map(
+      (attempt) => (
+        <div
+          key={attempt.id}
+          className="lesson-quiz-history-item"
+        >
 
-                                  <span>
-                                    Attempt #
-                                    {
-                                      attempt.attempt_number
-                                    }
-                                  </span>
+          <span>
+            Attempt #
+            {attempt.attempt_number}
+          </span>
 
-                                  <span>
-                                    {attempt.status ===
-                                    "graded"
-                                      ? `${Number(
-                                          attempt.score
-                                        ).toFixed(
-                                          2
-                                        )} / ${Number(
-                                          attempt.max_points
-                                        ).toFixed(
-                                          2
-                                        )}`
-                                      : attempt.status ===
-                                        "awaiting_grading"
-                                      ? "Awaiting grading"
-                                      : attempt.status ===
-                                        "in_progress"
-                                      ? "In progress"
-                                      : attempt.status}
-                                  </span>
+          <span>
+            {attempt.status === "graded"
+              ? `${Number(
+                  attempt.score
+                ).toFixed(
+                  2
+                )} / ${Number(
+                  attempt.max_points
+                ).toFixed(
+                  2
+                )}`
+              : attempt.status === "awaiting_grading"
+              ? "Awaiting grading"
+              : attempt.status === "in_progress"
+              ? "In progress"
+              : attempt.status}
+          </span>
 
-                                </div>
-                              )
-                            )}
+          {/* View result */}
+          {(
+            attempt.status === "submitted" ||
+            attempt.status === "graded" ||
+            attempt.status === "awaiting_grading"
+          ) && (
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  `/assessments/attempts/${attempt.id}/result`,
+                  {
+                    state: {
+                      backTo: `/courses/${courseId}/${lessonId}`,
+                    },
+                  }
+                )
+              }
+            >
+              View Result
+            </button>
+          )}
 
-                          </div>
-                        )}
+        </div>
+      )
+    )}
+
+  </div>
+)}
 
                       </div>
                     );

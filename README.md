@@ -54,7 +54,7 @@ Choose the command for your shell below. The PowerShell and Bash examples apply 
 ### Windows PowerShell
 
 ```powershell
-Get-Content .\database\migrations\20261127_attempt_question_skill.sql | docker compose exec -T postgres psql -U postgres -d english_platform
+Get-Content .\database\migrations\20261130_add_is_final.sql | docker compose exec -T postgres psql -U postgres -d english_platform
 ```
 
 ### Linux, macOS, or Git Bash (VM)

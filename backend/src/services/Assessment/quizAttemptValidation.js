@@ -127,6 +127,8 @@ function validateAssessmentInput(body) {
     );
   }
 
+  const isFinal = body.is_final === true;
+
   // --------------------------------------------------
   // Questions
   // --------------------------------------------------
@@ -303,6 +305,7 @@ function validateAssessmentInput(body) {
     title,
     purpose,
     responseMode,
+    isFinal,
     courseId: positiveId(body.course_id, "course_id"),
     lessonId: positiveId(body.lesson_id, "lesson_id"),
     timeLimit,
