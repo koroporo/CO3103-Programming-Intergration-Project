@@ -1,4 +1,5 @@
 const pool = require("../../db");
+const notificationModel = require("../Notification/notificationModel");
 
 async function createRoleApplication({
     applicantId,
@@ -38,7 +39,12 @@ async function listApplicationsByStatus(status) {
 }
 
 // Tra ve null neu khong co don pending voi id nay
-async function reviewApplication({ applicationId, adminId, decision, reviewNote }) {
+async function reviewApplication({
+    applicationId,
+    adminId,
+    decision,
+    reviewNote
+}) {
     const client = await pool.connect();
 
     try {
@@ -58,32 +64,85 @@ async function reviewApplication({ applicationId, adminId, decision, reviewNote 
         }
 
         const application = found.rows[0];
+
         let newStatus = "rejected";
+
         if (decision === "accept") {
             newStatus = "approved";
         }
 
         await client.query(
             `UPDATE role_applications
-             SET status = $1, review_note = $2, reviewed_by = $3, reviewed_at = NOW()
+             SET status = $1,
+                 review_note = $2,
+                 reviewed_by = $3,
+                 reviewed_at = NOW()
              WHERE id = $4`,
-            [newStatus, reviewNote, adminId, applicationId]
+            [
+                newStatus,
+                reviewNote,
+                adminId,
+                applicationId
+            ]
         );
 
+        // If accepted, change applicant role
         if (decision === "accept") {
             await client.query(
                 `UPDATE accounts
-                 SET role = $1::account_role, updated_at = NOW()
+                 SET role = $1::account_role,
+                     updated_at = NOW()
                  WHERE id = $2`,
-                [application.requested_role, application.applicant_id]
+                [
+                    application.requested_role,
+                    application.applicant_id
+                ]
             );
         }
 
+        // Create notification for applicant
+        const notificationTitle =
+            decision === "accept"
+                ? "Instructor application approved"
+                : "Instructor application rejected";
+
+        const notificationBody =
+            decision === "accept"
+                ? "Your instructor application has been approved. Your account is now an instructor."
+                : `Your instructor application has been rejected.${reviewNote ? ` Reason: ${reviewNote}` : ""}`;
+
+        await client.query(
+            `INSERT INTO notifications (
+                recipient_id,
+                notification_type,
+                title,
+                body,
+                dedupe_key,
+                created_at
+            )
+            VALUES ($1, $2, $3, $4, $5, NOW())
+            ON CONFLICT (recipient_id, dedupe_key)
+            DO NOTHING`,
+            [
+                application.applicant_id,
+                "moderation",
+                notificationTitle,
+                notificationBody,
+                `instructor-application-${application.id}-${newStatus}`
+            ]
+        );
+
         await client.query("COMMIT");
-        return { id: application.id, status: newStatus };
+
+        return {
+            id: application.id,
+            status: newStatus
+        };
+
     } catch (error) {
         await client.query("ROLLBACK");
         throw error;
+
     } finally {
         client.release();
     }
