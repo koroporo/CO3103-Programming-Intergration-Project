@@ -339,6 +339,11 @@ router.get(
   authenticate,
   reportController.adminListReports,
 );
-
+router.patch(
+  "/reports/:id/review",
+  authenticate,
+  authorizeRoles("admin"),
+  reportController.reviewReport
+);
 
 module.exports = router;

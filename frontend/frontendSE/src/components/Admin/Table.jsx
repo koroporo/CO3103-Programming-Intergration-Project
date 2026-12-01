@@ -194,14 +194,6 @@ export default function Table({
   // Actions
   // --------------------------------------------------
 
-  const handleAccept = (applicationId) => {
-    onReview?.(applicationId, 'accept');
-  };
-
-  const handleReject = (applicationId) => {
-    onReview?.(applicationId, 'reject');
-  };
-
   const renderActions = (element) => {
     const isPending =
       String(element.status || '').toLowerCase() ===
@@ -215,34 +207,53 @@ export default function Table({
     // Approved/rejected applications have no actions.
     //
     if (tableName === 'Instructor Applications') {
-  const isPending =
-    String(element.status || '').toLowerCase() === 'pending';
+      if (!isPending) {
+        return null;
+      }
 
-  // Approved/rejected applications have no actions
-  if (!isPending) {
-    return null;
-  }
+      return (
+        <div className="table-actions">
+          <ApproveButton
+            onClick={() =>
+              onReview?.(element.id, 'accept')
+            }
+          />
 
-  return (
-    <div className="table-actions">
-      <ApproveButton
-        onClick={() =>
-          onReview?.(element.id, 'accept')
-        }
-      />
+          <button
+            type="button"
+            className="table-btn table-btn--reject"
+            onClick={() =>
+              onReview?.(element.id, 'reject')
+            }
+          >
+            Reject
+          </button>
+        </div>
+      );
+    }
 
-      <button
-        type="button"
-        className="table-btn table-btn--reject"
-        onClick={() =>
-          onReview?.(element.id, 'reject')
-        }
-      >
-        Reject
-      </button>
-    </div>
-  );
-}
+    // -----------------------------------------------
+    // Reported Items
+    // -----------------------------------------------
+    //
+    // Only pending reports can be reviewed.
+    // Resolved/dismissed reports have no actions.
+    //
+    if (tableName === 'All Reported Items') {
+      if (!isPending) {
+        return null;
+      }
+
+      return (
+        <div className="table-actions">
+          <RemoveButton
+            onClick={() => onReview?.(element.id)}
+          >
+            Review
+          </RemoveButton>
+        </div>
+      );
+    }
 
     // -----------------------------------------------
     // Other tables
@@ -260,9 +271,12 @@ export default function Table({
         {[
           'Courses Moderation',
           'Registered Users',
-          'All Reported Items',
         ].includes(tableName) && (
-          <RemoveButton />
+          <RemoveButton
+            onClick={() => onReview?.(element.id)}
+          >
+            Review
+          </RemoveButton>
         )}
       </div>
     );

@@ -29,9 +29,29 @@ async function adminListReports(req, res) {
   return res.json(result);
 }
 
+async function reviewReport(req, res) {
+  try {
+    const report = await reportService.reviewReport(
+      req.params.id,
+      req.body,
+      req.user,
+    );
+
+    return res.json({
+      message: "Report reviewed successfully.",
+      report,
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
+}
+
+
 module.exports = {
   createReport,
   listReports,
   adminListReports,
+  reviewReport,
+
 
 };

@@ -194,9 +194,43 @@ async function adminListReports(query, user) {
     },
   };
 }
+async function reviewReport(reportId, body, user) {
+  const id = parseInteger(reportId);
+
+  if (!id || id <= 0) {
+    throw new Error("Invalid report ID.");
+  }
+
+  const { decision, resolution_note } = body;
+
+  if (!["resolve", "dismiss"].includes(decision)) {
+    throw new Error("Decision must be either resolve or dismiss.");
+  }
+
+  const note = resolution_note?.trim() || "";
+
+  if (note.length > 2000) {
+    throw new Error("Resolution note must not exceed 2000 characters.");
+  }
+
+  const status =
+    decision === "resolve"
+      ? "resolved"
+      : "dismissed";
+
+  return reportModel.reviewReport({
+    reportId: id,
+    adminId: user.id,
+    status,
+    resolutionNote: note,
+  });
+}
+
 
 module.exports = {
   createReport,
   listReports,
   adminListReports,
+  reviewReport,
+
 };

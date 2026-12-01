@@ -1,11 +1,19 @@
-import './ActionButtons.css';  
-import './RemoveButton.css'
+import './ActionButtons.css';
+import './RemoveButton.css';
 
-
-export default function RemoveButton({ onClick, ...rest }) {
+export default function RemoveButton({
+  onClick,
+  children = "Remove",
+  ...rest
+}) {
   return (
-    <button type="button" className="table-btn table-btn--remove" onClick={onClick} {...rest}>
-      Remove
+    <button
+      type="button"
+      className="table-btn table-btn--remove"
+      onClick={onClick}
+      {...rest}
+    >
+      {children}
     </button>
   );
 }

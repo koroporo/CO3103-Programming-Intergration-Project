@@ -111,6 +111,160 @@ async function adminListReports({
 }
 
 
+async function reviewReport({
+  reportId,
+  adminId,
+  status,
+  resolutionNote,
+}) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // Get the current report
+    const reportResult = await client.query(
+      `
+      SELECT
+        id,
+        reporter_id,
+        course_id,
+        lesson_id,
+        discussion_id,
+        review_id,
+        reason,
+        status
+      FROM content_reports
+      WHERE id = $1
+      FOR UPDATE
+      `,
+      [reportId],
+    );
+
+    if (reportResult.rows.length === 0) {
+      throw new Error("Report not found.");
+    }
+
+    const report = reportResult.rows[0];
+
+    // Only unresolved reports can be reviewed
+    if (!["pending", "reviewing"].includes(report.status)) {
+      throw new Error("This report has already been reviewed.");
+    }
+
+    // Update report
+    const updateResult = await client.query(
+      `
+      UPDATE content_reports
+      SET
+        status = $1,
+        reviewed_by = $2,
+        resolution_note = $3,
+        resolved_at = NOW()
+      WHERE id = $4
+      RETURNING *
+      `,
+      [
+        status,
+        adminId,
+        resolutionNote || null,
+        reportId,
+      ],
+    );
+
+    // Create notification for reporter
+    const notificationTitle = "Report reviewed";
+
+    let notificationBody;
+
+    if (status === "dismissed") {
+      notificationBody =
+        "Your report has been reviewed and dismissed. The reported content was found not to violate our guidelines.";
+    } else {
+      notificationBody =
+        "Your report has been reviewed and appropriate action will be taken regarding the reported content.";
+    }
+
+    await client.query(
+      `
+      INSERT INTO notifications (
+        recipient_id,
+        notification_type,
+        title,
+        body,
+        dedupe_key,
+        course_id,
+        lesson_id,
+        created_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+      ON CONFLICT (recipient_id, dedupe_key) DO NOTHING
+      `,
+      [
+        report.reporter_id,
+        "moderation",
+        notificationTitle,
+        notificationBody,
+        `report-${report.id}-${status}`,
+        report.course_id,
+        report.lesson_id,
+      ],
+    );
+
+    // Audit log
+    await client.query(
+      `
+      INSERT INTO audit_logs (
+        actor_id,
+        actor_role_snapshot,
+        action,
+        entity_type,
+        entity_id,
+        before_data,
+        after_data,
+        reason,
+        created_at
+      )
+      VALUES (
+        $1,
+        'admin',
+        'review_report',
+        'content_report',
+        $2,
+        $3,
+        $4,
+        $5,
+        NOW()
+      )
+      `,
+      [
+        adminId,
+        String(report.id),
+        JSON.stringify({
+          status: report.status,
+        }),
+        JSON.stringify({
+          status,
+          reviewed_by: adminId,
+          resolution_note: resolutionNote || null,
+        }),
+        resolutionNote || null,
+      ],
+    );
+
+    await client.query("COMMIT");
+
+    return updateResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+
+
 module.exports = {
   findEligibleEnrollment,
   findOpenReport,
@@ -118,4 +272,6 @@ module.exports = {
   findCourseById,
   listReports,
   adminListReports,
+  reviewReport,
+
 };
