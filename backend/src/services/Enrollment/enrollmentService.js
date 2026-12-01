@@ -134,7 +134,7 @@ async function withdraw(id, user) {
   const enrollmentId = positiveId(id, "enrollment_id");
 
   return enrollmentModel.withTransaction(async (client) => {
-    const learner = await getActiveLearner(client, user.id);
+    const learner = await getActiveEnrollmentUser(client, user.id);
     const existing = await enrollmentModel.lockOwnedEnrollment(
       client,
       enrollmentId,

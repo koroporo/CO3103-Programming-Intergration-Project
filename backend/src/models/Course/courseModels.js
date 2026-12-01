@@ -756,6 +756,25 @@ async function findLessonsByChapterId(chapterId) {
   return result.rows;
 }
 
+// GET published lesson by chapter id
+async function findPublishedLessonsByChapterId(chapterId) {
+  const sql = `
+    SELECT
+      lessons.*,
+      courses.thumbnail_url AS thumbnail_url
+    FROM lessons
+    JOIN chapters ON chapters.id = lessons.chapter_id
+    JOIN courses ON courses.id = chapters.course_id
+    WHERE lessons.chapter_id = $1
+      AND lessons.status = 'published'
+      AND courses.status = 'published'
+    ORDER BY lessons.position, lessons.id
+  `;
+
+  const result = await pool.query(sql, [chapterId]);
+  return result.rows;
+}
+
 // GET: Find a lesson by ID, including its chapter and course information.
 
 async function findLessonById(id) {
@@ -923,6 +942,8 @@ module.exports = {
   findLessonsByChapterId,
   findLessonById,
   findLessonByIdAndCourseId,
+  // published chapter
+  findPublishedLessonsByChapterId,
 
   // Material queries
   findMaterialsByLessonId,

@@ -373,26 +373,44 @@ export async function updateLessonMaterial(
 
 export async function publishCourse(
   courseId,
+  status,
   { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
 ) {
   return requestJson(
     `/courses/${courseId}/publish`,
-    { method: "PATCH", credentials: "include", signal },
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+      signal,
+    },
     fetchImpl,
     baseUrl,
-    "Could not publish course",
+    "Could not update course status",
   );
 }
 
 export async function publishLesson(
   lessonId,
+  status,
   { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
 ) {
   return requestJson(
     `/courses/lesson/${lessonId}/publish`,
-    { method: "PATCH", credentials: "include", signal },
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+      signal,
+    },
     fetchImpl,
     baseUrl,
-    "Could not publish lesson",
+    "Could not update lesson status",
   );
 }

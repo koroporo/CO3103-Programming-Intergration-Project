@@ -42,7 +42,7 @@ export default function CourseSyllabus({ courseId }) {
         const chaptersWithLessons = await Promise.all(
           chapterList.map(async (chapter) => {
             const lessonResponse = await fetch(
-              `http://localhost:3000/courses/chapter/${chapter.id}/lessons`,
+              `http://localhost:3000/courses/chapter/${chapter.id}/published-lessons`,
               { credentials: "include" }
             );
 

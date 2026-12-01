@@ -1,7 +1,7 @@
 
 import './CourseManagement.css';
 import { useState, useEffect } from 'react';
-import { getAllCourses } from '../../services/adminServices';
+import { getAllCourses, updateCourseModerationStatus } from '../../services/adminServices';
 import Table from '../../components/Admin/Table';
 
 export default function CourseManagement() {
@@ -24,6 +24,32 @@ export default function CourseManagement() {
     fetchCourses();
   }, []);
 
+const handleModerationStatus = async (
+  courseId,
+  newStatus
+) => {
+  try {
+    const updatedCourse =
+      await updateCourseModerationStatus(
+        courseId,
+        newStatus
+      );
+
+    setCourses((prevCourses) =>
+      prevCourses.map((course) =>
+        course.id === courseId
+          ? {
+              ...course,
+              status: updatedCourse.status,
+            }
+          : course
+      )
+    );
+  } catch (err) {
+    setError(err.message);
+  }
+};
+
   return (
     <div className="course-management">
       <div className="admin-page-header">
@@ -42,6 +68,7 @@ export default function CourseManagement() {
         <Table
           tableName="Courses Moderation"
           data={courses}
+          onReview={handleModerationStatus}
         />
       )}
     </div>

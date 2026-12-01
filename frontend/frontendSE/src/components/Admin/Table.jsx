@@ -254,6 +254,44 @@ export default function Table({
         </div>
       );
     }
+    // -----------------------------------------------
+// Courses Moderation
+// -----------------------------------------------
+
+if (tableName === 'Courses Moderation') {
+  const status = String(
+    element.status || ''
+  ).toLowerCase();
+
+  if (status !== 'published' && status !== 'hidden') {
+    return null;
+  }
+
+  return (
+    <div className="table-actions">
+      <button
+        type="button"
+        className={`table-btn ${
+          status === 'published'
+            ? 'table-btn--reject'
+            : 'table-btn--approve'
+        }`}
+        onClick={() =>
+          onReview?.(
+            element.id,
+            status === 'published'
+              ? 'hidden'
+              : 'published'
+          )
+        }
+      >
+        {status === 'published'
+          ? 'Hide'
+          : 'Unhide'}
+      </button>
+    </div>
+  );
+}
 
     // -----------------------------------------------
     // Other tables
@@ -262,14 +300,12 @@ export default function Table({
     return (
       <div className="table-actions">
         {[
-          'Courses Moderation',
           'Registered Users',
         ].includes(tableName) && (
           <EditButton />
         )}
 
         {[
-          'Courses Moderation',
           'Registered Users',
         ].includes(tableName) && (
           <RemoveButton

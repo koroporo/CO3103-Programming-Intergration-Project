@@ -1,4 +1,5 @@
 const courseService = require("../../services/Course/courseServices");
+const courseModel = require("../../models/Course/courseModels");
 const pool = require("../../db");
 const fs = require("node:fs/promises");
 
@@ -238,6 +239,27 @@ async function getLesson(req, res) {
     data: lesson,
   });
 }
+async function getPublishedLessonsByChapter(req, res) {
+  try {
+    const { chapterId } = req.params;
+
+    const lessons =
+      await courseModel.findPublishedLessonsByChapterId(chapterId);
+
+    return res.status(200).json({
+      data: lessons,
+    });
+  } catch (error) {
+    console.error(
+      "Failed to fetch published lessons:",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Failed to fetch published lessons",
+    });
+  }
+}
 
 async function getMaterials(req, res) {
   const materials = await courseService.getMaterials(req.params.id);
@@ -313,36 +335,46 @@ async function publishCourse(req, res) {
   try {
     const courseId = req.params.courseId;
     const instructorId = req.user.id;
+    const { status } = req.body;
+
+    if (!["published", "draft"].includes(status)) {
+      return res.status(400).json({
+        message: "Invalid status. Use 'published' or 'draft'",
+      });
+    }
 
     const result = await pool.query(
       `
       UPDATE courses
-      SET status = 'published',
+      SET status = $1,
           updated_at = NOW()
-      WHERE id = $1
-        AND instructor_id = $2
-        AND status = 'draft'
+      WHERE id = $2
+        AND instructor_id = $3
+        AND status != $1
       RETURNING *
       `,
-      [courseId, instructorId]
+      [status, courseId, instructorId]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
-        message: "Course not found or cannot be published",
+        message: "Course not found or status cannot be changed",
       });
     }
 
     return res.status(200).json({
-      message: "Course published successfully",
+      message:
+        status === "published"
+          ? "Course published successfully"
+          : "Course unpublished successfully",
       data: result.rows[0],
     });
 
   } catch (error) {
-    console.error("Publish course error:", error);
+    console.error("Update course status error:", error);
 
     return res.status(500).json({
-      message: "Failed to publish course",
+      message: "Failed to update course status",
     });
   }
 }
@@ -351,35 +383,96 @@ async function publishCourse(req, res) {
 async function publishLesson(req, res) {
   try {
     const lessonId = req.params.lessonId;
+    const instructorId = req.user.id;
+    const { status } = req.body;
+
+    if (!["published", "draft"].includes(status)) {
+      return res.status(400).json({
+        message: "Invalid status. Use 'published' or 'draft'",
+      });
+    }
 
     const result = await pool.query(
       `
-      UPDATE lessons
-      SET status = 'published',
+      UPDATE lessons l
+      SET status = $1,
           updated_at = NOW()
-      WHERE id = $1
-        AND status = 'draft'
-      RETURNING *
+      FROM chapters ch
+      JOIN courses c ON c.id = ch.course_id
+      WHERE l.id = $2
+        AND l.chapter_id = ch.id
+        AND c.instructor_id = $3
+        AND l.status != $1
+      RETURNING l.*
       `,
-      [lessonId]
+      [status, lessonId, instructorId]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
-        message: "Lesson not found or cannot be published",
+        message: "Lesson not found or status cannot be changed",
       });
     }
 
     return res.status(200).json({
-      message: "Lesson published successfully",
+      message:
+        status === "published"
+          ? "Lesson published successfully"
+          : "Lesson unpublished successfully",
       data: result.rows[0],
     });
 
   } catch (error) {
-    console.error("Publish lesson error:", error);
+    console.error("Update lesson status error:", error);
 
     return res.status(500).json({
-      message: "Failed to publish lesson",
+      message: "Failed to update lesson status",
+    });
+  }
+}
+
+// admin hide or unhide course
+async function updateCourseModerationStatus(req, res) {
+  try {
+    const courseId = req.params.courseId;
+    const { status } = req.body;
+
+    if (!["published", "hidden"].includes(status)) {
+      return res.status(400).json({
+        message: "Invalid moderation status. Use 'published' or 'hidden'",
+      });
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE courses
+      SET status = $1,
+          updated_at = NOW()
+      WHERE id = $2
+        AND status IN ('published', 'hidden')
+      RETURNING *
+      `,
+      [status, courseId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Course not found or status cannot be changed",
+      });
+    }
+
+    return res.status(200).json({
+      message:
+        status === "hidden"
+          ? "Course hidden successfully"
+          : "Course published successfully",
+      data: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Update course moderation status error:", error);
+
+    return res.status(500).json({
+      message: "Failed to update course moderation status",
     });
   }
 }
@@ -593,5 +686,8 @@ module.exports = {
   createLessonVideo,
   updateLessonVideo,
   updateLessonMaterial,
-  createLessonMaterial
+  createLessonMaterial,
+  updateCourseModerationStatus,
+  getPublishedLessonsByChapter,
+
 };

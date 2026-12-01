@@ -182,28 +182,48 @@ export default function CourseManager() {
     }
   };
 
-  const handlePublishCourse = async () => {
-    setPublishingCourse(true);
-    setPublishFeedback(null);
+const handlePublishCourse = async () => {
+  if (!currentCourse || currentCourse.status === "hidden") {
+    return;
+  }
 
-    try {
-      await publishCourse(courseId);
-      const refreshed = await reloadCourse();
-      setPublishFeedback({
-        type: refreshed ? "success" : "error",
-        message: refreshed
+  setPublishingCourse(true);
+  setPublishFeedback(null);
+
+  const newStatus =
+    currentCourse.status === "draft"
+      ? "published"
+      : "draft";
+
+  try {
+    await publishCourse(courseId, newStatus);
+
+    const refreshed = await reloadCourse();
+
+    setPublishFeedback({
+      type: refreshed ? "success" : "error",
+      message: refreshed
+        ? newStatus === "published"
           ? "Course published successfully."
-          : "Course published, but its status could not refresh. Try reloading.",
-      });
-    } catch (error) {
-      setPublishFeedback({
-        type: "error",
-        message: getErrorMessage(error, "Could not publish course."),
-      });
-    } finally {
-      setPublishingCourse(false);
-    }
-  };
+          : "Course unpublished successfully."
+        : newStatus === "published"
+          ? "Course published, but its status could not refresh. Try reloading."
+          : "Course unpublished, but its status could not refresh. Try reloading.",
+    });
+  } catch (error) {
+    setPublishFeedback({
+      type: "error",
+      message: getErrorMessage(
+        error,
+        newStatus === "published"
+          ? "Could not publish course."
+          : "Could not unpublish course.",
+      ),
+    });
+  } finally {
+    setPublishingCourse(false);
+  }
+};
 
   const currentCourse = loadedCourseId === courseId ? course : null;
   const currentChapters = loadedSyllabusCourseId === courseId ? chapters : [];
@@ -308,23 +328,26 @@ export default function CourseManager() {
                 {currentCourse.status || "Draft"}
               </span>
             </div>
-
-            <button
-              className="publish-course-btn"
-              type="button"
-              onClick={handlePublishCourse}
-              disabled={
-                publishingCourse ||
-                loadingCourse ||
-                currentCourse.status === "published"
-              }
-            >
-              {publishingCourse
-                ? "Publishing…"
-                : currentCourse.status === "published"
-                  ? "Course Published"
-                  : "Publish Course"}
-            </button>
+<button
+  className="publish-course-btn"
+  type="button"
+  onClick={handlePublishCourse}
+  disabled={
+    publishingCourse ||
+    loadingCourse ||
+    currentCourse.status === "hidden"
+  }
+>
+  {publishingCourse
+    ? currentCourse.status === "draft"
+      ? "Publishing…"
+      : "Unpublishing…"
+    : currentCourse.status === "published"
+      ? "Unpublish Course"
+      : currentCourse.status === "hidden"
+        ? "Course Hidden"
+        : "Publish Course"}
+</button>
           </section>
         )}
 

@@ -293,27 +293,40 @@ export default function CourseManagerSyllabus({
 
   // ================= PUBLISH LESSON =================
 
-  const handlePublishLesson = async (lessonId) => {
-    try {
-      setPublishingLessonId(lessonId);
+const handlePublishLesson = async (lessonId, currentStatus) => {
+  try {
+    setPublishingLessonId(lessonId);
 
-      await publishLesson(lessonId);
-      const refreshed = await fetchChaptersAndLessons();
-      setActionFeedback({
-        type: refreshed ? "success" : "error",
-        message: refreshed
+    const newStatus =
+      currentStatus === "draft" ? "published" : "draft";
+
+    await publishLesson(lessonId, newStatus);
+
+    const refreshed = await fetchChaptersAndLessons();
+
+    setActionFeedback({
+      type: refreshed ? "success" : "error",
+      message: refreshed
+        ? newStatus === "published"
           ? "Lesson published successfully."
-          : "Lesson published, but the syllabus could not refresh. Try reloading.",
-      });
-    } catch (error) {
-      setActionFeedback({
-        type: "error",
-        message: error.message || "Could not publish lesson.",
-      });
-    } finally {
-      setPublishingLessonId(null);
-    }
-  };
+          : "Lesson unpublished successfully."
+        : newStatus === "published"
+          ? "Lesson published, but the syllabus could not refresh. Try reloading."
+          : "Lesson unpublished, but the syllabus could not refresh. Try reloading.",
+    });
+  } catch (error) {
+    setActionFeedback({
+      type: "error",
+      message:
+        error.message ||
+        (currentStatus === "draft"
+          ? "Could not publish lesson."
+          : "Could not unpublish lesson."),
+    });
+  } finally {
+    setPublishingLessonId(null);
+  }
+};
 
   const getItems = useCallback(
     (type, parentId) =>
@@ -547,6 +560,9 @@ export default function CourseManagerSyllabus({
     const position = getItemPosition(type, parentId, item.id);
     const isOpen = isOverflowMenuOpen(type, item.id);
 
+    //debug
+    console.log("LESSON:", item.id, item.title, item.status);
+
     return (
       <div
         className="syllabus-overflow"
@@ -616,21 +632,23 @@ export default function CourseManagerSyllabus({
                 >
                   Create quiz
                 </button>
-                {item.status !== "published" && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={publishingLessonId === item.id}
-                    onClick={() => {
-                      setOpenMenuId(null);
-                      void handlePublishLesson(item.id);
-                    }}
-                  >
-                    {publishingLessonId === item.id
-                      ? "Publishing…"
-                      : "Publish lesson"}
-                  </button>
-                )}
+                <button
+  type="button"
+  role="menuitem"
+  disabled={publishingLessonId === item.id}
+  onClick={() => {
+    setOpenMenuId(null);
+    void handlePublishLesson(item.id, item.status);
+  }}
+>
+  {publishingLessonId === item.id
+    ? item.status === "draft"
+      ? "Publishing…"
+      : "Unpublishing…"
+    : item.status === "draft"
+      ? "Publish lesson"
+      : "Unpublish lesson"}
+</button>
               </>
             )}
             {type === "chapter" && (

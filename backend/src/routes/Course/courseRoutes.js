@@ -62,6 +62,34 @@ router.get("/", async (req, res) => {
     res.status(500).json({ message: "Failed to fetch courses" });
   }
 });
+// load courses for admin view
+router.get(
+  "/admin/all",
+  authenticate,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    console.log("GET /courses/admin/all route hit");
+
+    try {
+      const result = await pool.query(`
+        SELECT
+          c.*,
+          u.full_name AS instructor
+        FROM courses c
+        JOIN accounts u ON c.instructor_id = u.id
+        ORDER BY c.created_at DESC;
+      `);
+
+      res.json({ courses: result.rows });
+    } catch (error) {
+      console.error("Failed to fetch all courses:", error);
+      res.status(500).json({
+        message: "Failed to fetch all courses",
+      });
+    }
+  }
+);
+
 
 //publish course
 router.patch(
@@ -70,12 +98,7 @@ router.patch(
   authorizeRoles("instructor"),
   courseController.publishCourse
 );
-router.patch(
-  "/:courseId",
-  authenticate,
-  authorizeRoles("instructor"),
-  courseController.updateCourse
-);
+
 //publich lesson
 router.patch(
   "/lesson/:lessonId/publish",
@@ -83,6 +106,22 @@ router.patch(
   authorizeRoles("instructor"),
   courseController.publishLesson
 );
+// admin hide course or unhide course
+router.patch(
+  "/:courseId/moderation-status",
+  authenticate,
+  authorizeRoles("admin"),
+  courseController.updateCourseModerationStatus
+);
+
+// update course info
+router.patch(
+  "/:courseId",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.updateCourse
+);
+
 router.patch(
   "/lesson/:lessonId",
   authenticate,
@@ -283,6 +322,13 @@ router.get(
   authorizeRoles("user", "learner", "instructor", "admin"),
   courseController.getLessons,
 );
+// get published lessons
+router.get(
+  "/chapter/:chapterId/published-lessons",
+  authenticate,
+  courseController.getPublishedLessonsByChapter
+);
+
 router.get(
   "/lesson/get/:id",
   authenticate,
