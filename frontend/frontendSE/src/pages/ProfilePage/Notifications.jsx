@@ -1,148 +1,409 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import "./Notifications.css";
 
 export default function Notifications() {
-    // Dữ liệu mẫu ban đầu về thông báo cho việc luyện IELTS
-    const [notifications, setNotifications] = useState([
-        {
-            id: 1,
-            type: "feedback", // feedback, reminder, achievement, system
-            text: 'Bài viết "IELTS Writing Task 2 - Education & Technology" của bạn đã được chấm điểm! Xem nhận xét từ giáo viên ngay.',
-            time: "10 mins ago",
-            isUnread: true,
-            color: "#a855f7", // Tím
-            bg: "#f3e8ff"
-        },
-        {
-            id: 2,
-            type: "reminder",
-            text: 'Nhắc nhở: Bạn có lịch hẹn kiểm tra "IELTS Reading Mock Test" vào ngày mai lúc 09:00. Hãy chuẩn bị nhé!',
-            time: "2 hours ago",
-            isUnread: true,
-            color: "#f97316", // Cam
-            bg: "#ffedd5"
-        },
-        {
-            id: 3,
-            type: "achievement",
-            text: "Chúc mừng! Bạn đã hoàn thành bài thi 'IELTS Listening Practice - Section 3' với số điểm ấn tượng 6.5/9.0.",
-            time: "Yesterday, 14:20",
-            isUnread: true,
-            color: "#10b981", // Xanh lá
-            bg: "#d1fae5"
-        },
-        {
-            id: 4,
-            type: "system",
-            text: "Khóa học 'IELTS Intensive Speaking' đã cập nhật thêm tài liệu mới cho Phần 2. Xem ngay!",
-            time: "Oct 8, 2026",
-            isUnread: true,
-            color: "#3b82f6", // Xanh biển
-            bg: "#dbeafe"
-        }
-    ]);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeFilter, setActiveFilter] = useState("All");
 
-    const [activeFilter, setActiveFilter] = useState("All");
+  // =========================
+  // Fetch notifications
+  // =========================
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        setLoading(true);
+        setError("");
 
-    // Đánh dấu toàn bộ đã đọc
-    const handleMarkAllRead = () => {
-        setNotifications(prev => prev.map(noti => ({ ...noti, isUnread: false })));
-    };
-
-    // Đánh dấu riêng lẻ từng cái khi nhấn vào
-    const handleReadOne = (id) => {
-        setNotifications(prev => 
-            prev.map(noti => noti.id === id ? { ...noti, isUnread: false } : noti)
+        const response = await fetch(
+          "http://localhost:3000/notification/get",
+          {
+            method: "GET",
+            credentials: "include",
+          }
         );
-    };
 
-    // Lọc dữ liệu theo tab hoạt động
-    const filteredNotis = notifications.filter(noti => {
-        if (activeFilter === "All") return true;
-        if (activeFilter === "Unread") return noti.isUnread;
-        if (activeFilter === "System") return noti.type === "system" || noti.type === "feedback";
-        if (activeFilter === "Reminders") return noti.type === "reminder" || noti.type === "achievement";
-        return true;
-    });
+        const data = await response.json();
 
-    // Hàm xuất icon SVG tương ứng
-    const renderIcon = (type, color) => {
-        switch (type) {
-            case "feedback": // Icon Bút
-                return <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>;
-            case "reminder": // Icon Đồng hồ
-                return <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>;
-            case "achievement": // Icon Cúp
-                return <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"></path><path d="M12 2a7 7 0 0 0-7 7v4a7 7 0 0 0 14 0V9a7 7 0 0 0-7-7z"></path></svg>;
-            case "system": // Icon Chuông
-                return <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>;
-            default:
-                return null;
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to load notifications."
+          );
         }
+
+        setNotifications(data.notifications || []);
+      } catch (err) {
+        console.error("Fetch notifications error:", err);
+        setError(err.message || "Failed to load notifications.");
+      } finally {
+        setLoading(false);
+      }
     };
 
-    return (
-        <div className="noti-page-wrapper">
-            <div className="noti-container">
-                
-                {/* Phần header phía trên cùng */}
-                <div className="noti-header-section">
-                    <div className="noti-header-left">
-                        <h1>Notifications</h1>
-                        <p>Stay updated with your IELTS learning progress, feedback, and reminders</p>
-                    </div>
-                    <button className="mark-all-btn" onClick={handleMarkAllRead}>
-                        Mark all as read
-                    </button>
-                </div>
+    fetchNotifications();
+  }, []);
 
-                {/* Các Tab bộ lọc */}
-                <div className="noti-filters">
-                    {["All", "Unread", "System", "Reminders"].map(tab => (
-                        <button 
-                            key={tab}
-                            className={`filter-tab-btn ${activeFilter === tab ? "active" : ""}`}
-                            onClick={() => setActiveFilter(tab)}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
-
-                {/* Danh sách các card thông báo */}
-                <div className="noti-list">
-                    {filteredNotis.map(noti => (
-                        <div 
-                            key={noti.id} 
-                            className={`noti-card ${noti.isUnread ? "unread" : "read"}`}
-                            onClick={() => handleReadOne(noti.id)}
-                        >
-                            {/* Icon bên trái */}
-                            <div className="noti-icon" style={{ backgroundColor: noti.bg }}>
-                                {renderIcon(noti.type, noti.color)}
-                            </div>
-
-                            {/* Nội dung text ở giữa */}
-                            <div className="noti-content">
-                                <p className="noti-text-desc">{noti.text}</p>
-                                <span className="noti-time">{noti.time}</span>
-                            </div>
-
-                            {/* Chấm tròn báo chưa đọc ở góc phải */}
-                            {noti.isUnread && (
-                                <div className="unread-indicator"></div>
-                            )}
-                        </div>
-                    ))}
-
-                    {filteredNotis.length === 0 && (
-                        <div className="empty-noti-state">
-                            <p>Không có thông báo nào trong mục này.</p>
-                        </div>
-                    )}
-                </div>
-
-            </div>
-        </div>
+  // =========================
+  // Mark ONE notification read
+  // =========================
+  const handleReadOne = async (id) => {
+    const notification = notifications.find(
+      (noti) => noti.id === id
     );
+
+    // Already read
+    if (!notification || notification.read_at !== null) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:3000/notification/${id}/read`,
+        {
+          method: "PATCH",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to mark notification as read."
+        );
+      }
+
+      setNotifications((prev) =>
+        prev.map((noti) =>
+          noti.id === id
+            ? {
+                ...noti,
+                read_at: data.notification.read_at,
+              }
+            : noti
+        )
+      );
+    } catch (err) {
+      console.error("Mark notification as read error:", err);
+    }
+  };
+
+  // =========================
+  // Mark ALL notifications read
+  // =========================
+  const handleMarkAllRead = async () => {
+    const hasUnread = notifications.some(
+      (noti) => noti.read_at === null
+    );
+
+    if (!hasUnread) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        "http://localhost:3000/notification/read-all",
+        {
+          method: "PATCH",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to mark all notifications as read."
+        );
+      }
+
+      // Update React state after DB update succeeds
+      const now = new Date().toISOString();
+
+      setNotifications((prev) =>
+        prev.map((noti) => ({
+          ...noti,
+          read_at: noti.read_at || now,
+        }))
+      );
+    } catch (err) {
+      console.error("Mark all notifications as read error:", err);
+    }
+  };
+
+  // =========================
+  // Filter
+  // =========================
+  const filteredNotifications = notifications.filter((noti) => {
+    if (activeFilter === "Unread") {
+      return noti.read_at === null;
+    }
+
+    if (activeFilter === "Read") {
+      return noti.read_at !== null;
+    }
+
+    return true;
+  });
+
+  // =========================
+  // Icon
+  // =========================
+  const renderIcon = (type) => {
+    switch (type) {
+      case "result":
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+        );
+
+      case "deadline":
+      case "weekly_test":
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 14" />
+          </svg>
+        );
+
+      case "new_content":
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+        );
+
+      case "moderation":
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        );
+
+      default:
+        return (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        );
+    }
+  };
+
+  // =========================
+  // Icon background
+  // =========================
+  const getIconStyle = (type) => {
+    switch (type) {
+      case "result":
+        return {
+          color: "#a855f7",
+          backgroundColor: "#f3e8ff",
+        };
+
+      case "deadline":
+      case "weekly_test":
+        return {
+          color: "#f59e0b",
+          backgroundColor: "#fef3c7",
+        };
+
+      case "new_content":
+        return {
+          color: "#3b82f6",
+          backgroundColor: "#dbeafe",
+        };
+
+      case "moderation":
+        return {
+          color: "#ef4444",
+          backgroundColor: "#fee2e2",
+        };
+
+      default:
+        return {
+          color: "#64748b",
+          backgroundColor: "#f1f5f9",
+        };
+    }
+  };
+
+  // =========================
+  // Loading
+  // =========================
+  if (loading) {
+    return (
+      <div className="noti-page-wrapper">
+        <div className="noti-container">
+          <div className="noti-header-section">
+            <div className="noti-header-left">
+              <h1>Notifications</h1>
+              <p>Stay updated with your latest activities.</p>
+            </div>
+          </div>
+
+          <div className="empty-noti-state">
+            Loading notifications...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================
+  // Error
+  // =========================
+  if (error) {
+    return (
+      <div className="noti-page-wrapper">
+        <div className="noti-container">
+          <div className="noti-header-section">
+            <div className="noti-header-left">
+              <h1>Notifications</h1>
+              <p>Stay updated with your latest activities.</p>
+            </div>
+          </div>
+
+          <div className="empty-noti-state">
+            {error}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================
+  // Main UI
+  // =========================
+  return (
+    <div className="noti-page-wrapper">
+      <div className="noti-container">
+
+        {/* Header */}
+        <div className="noti-header-section">
+          <div className="noti-header-left">
+            <h1>Notifications</h1>
+            <p>
+              Stay updated with your latest activities.
+            </p>
+          </div>
+
+          <button
+            className="mark-all-btn"
+            onClick={handleMarkAllRead}
+          >
+            Mark all as read
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div className="noti-filters">
+          {["All", "Unread", "Read"].map((tab) => (
+            <button
+              key={tab}
+              className={`filter-tab-btn ${
+                activeFilter === tab ? "active" : ""
+              }`}
+              onClick={() => setActiveFilter(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {/* Notification list */}
+        <div className="noti-list">
+          {filteredNotifications.length === 0 ? (
+            <div className="empty-noti-state">
+              {activeFilter === "Unread"
+                ? "No unread notifications."
+                : activeFilter === "Read"
+                ? "No read notifications."
+                : "No notifications yet."}
+            </div>
+          ) : (
+            filteredNotifications.map((noti) => {
+              const isUnread = noti.read_at === null;
+              const iconStyle = getIconStyle(
+                noti.notification_type
+              );
+
+              return (
+                <div
+                  key={noti.id}
+                  className={`noti-card ${
+                    isUnread ? "unread" : "read"
+                  }`}
+                  onClick={() => handleReadOne(noti.id)}
+                >
+                  {/* Icon */}
+                  <div
+                    className="noti-icon"
+                    style={{
+                      color: iconStyle.color,
+                      backgroundColor: iconStyle.backgroundColor,
+                    }}
+                  >
+                    {renderIcon(noti.notification_type)}
+                  </div>
+
+                  {/* Content */}
+                  <div className="noti-content">
+                    <p className="noti-text-desc">
+                      <strong>{noti.title}</strong>
+                      <br />
+                      {noti.body}
+                    </p>
+
+                    <span className="noti-time">
+                      {new Date(
+                        noti.created_at
+                      ).toLocaleString()}
+                    </span>
+                  </div>
+
+                  {/* Unread dot */}
+                  {isUnread && (
+                    <div className="unread-indicator"></div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

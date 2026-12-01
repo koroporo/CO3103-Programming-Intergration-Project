@@ -4,7 +4,6 @@ function authenticate(req, res, next) {
   console.log("ALL HEADERS:", req.headers);
   console.log("Authorization:", req.headers.authorization);
   // 1. Get the JWT from the HttpOnly cookie
-  console.log("Cookies:", req.cookies); //debug
   // Prefer the HttpOnly cookie; allow Bearer tokens for API testing.
   const authHeader = req.headers.authorization;
 

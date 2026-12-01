@@ -1,5 +1,8 @@
 const courseModel = require("../../models/Course/courseModels");
 
+//notification
+const notificationService = require("../Notification/notificationService");
+
 const {
   createError,
   validateBody,
@@ -199,6 +202,22 @@ async function createLesson(body, user) {
 
   const createdLesson =
     await courseModel.createLesson(lessonData);
+
+  // Notify learners enrolled in this course
+  const learners =
+    await courseModel.findEnrolledLearners(course.id);
+
+  for (const learner of learners) {
+    await notificationService.createSystem({
+      recipient_id: learner.id,
+      notification_type: "new_content",
+      course_id: course.id,
+      lesson_id: createdLesson.id,
+      title: "New lesson available",
+      body: `A new lesson "${createdLesson.title}" has been added to your course.`,
+      dedupe_key: `lesson-${createdLesson.id}-new-content`,
+    });
+  }
 
   return createdLesson;
 }

@@ -1,0 +1,43 @@
+@baseUrl = http://localhost:3000/notification
+@adminToken = paste-admin-token
+@recipientToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTYwOTI4MDgsImV4cCI6MTc5NjA5MzcwOH0.OIAyXcfmwLFvIq5XsAsCQJv9lFkOg7QHPT8MYiD1vIA@recipientId = 23
+@recipientId = 23
+
+### Login - Test Learner
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ltrongphuc06@gmail.com",
+  "password": "phuc2006"
+}
+
+### Create a notification as an admin. Set recipientId to the recipient's account ID.
+POST {{baseUrl}}/post
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "recipient_id": "{{recipientId}}",
+  "notification_type": "deadline",
+  "title": "Writing assignment due tomorrow",
+  "body": "Submit your essay before 17:00.",
+  "dedupe_key": "writing-deadline-demo-1"
+}
+
+### Read the recipient's inbox
+GET {{baseUrl}}/get
+Authorization: Bearer {{recipientToken}}
+
+
+### Create system notification
+POST {{baseUrl}}/system-post
+Content-Type: application/json
+
+{
+  "recipient_id": "{{recipientId}}",
+  "notification_type": "deadline",
+  "title": "Writing assignment due tomorrow",
+  "body": "Submit your essay before 6/7",
+  "dedupe_key": "writing-deadline-demo-6/7"
+}

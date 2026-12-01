@@ -877,6 +877,19 @@ async function findWritingAssignmentsByLessonId(lessonId) {
 
   return result.rows;
 }
+async function findEnrolledLearners(courseId) {
+  const sql = `
+    SELECT learner_id AS id
+    FROM enrollments
+    WHERE course_id = $1
+      AND status IN ('active')
+  `;
+
+  const result = await pool.query(sql, [courseId]);
+
+  return result.rows;
+}
+
 
 module.exports = {
   // Search and course lookups
@@ -919,4 +932,7 @@ module.exports = {
   findVideoByLessonId,
   //Assignment
   findWritingAssignmentsByLessonId,
+
+  // find enrolled learner for notification
+  findEnrolledLearners,
 };

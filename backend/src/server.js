@@ -282,6 +282,12 @@ app.use("/assessment", assessmentRoutes);
 const quizAttemptRoutes = require("./routes/Assessment/quizAttemptRoutes");
 app.use("/assessments", quizAttemptRoutes);
 
+// notification
+const notificationRoutes = require("./routes/Notification/notificationRoutes");
+app.use("/notification", notificationRoutes);
+
+
+
 const { errorHandler } = require("./middleware/Authentication/errorMiddleware");
 app.use(errorHandler);
 module.exports = app;
