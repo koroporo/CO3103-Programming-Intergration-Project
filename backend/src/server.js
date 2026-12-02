@@ -286,7 +286,9 @@ app.use("/assessments", quizAttemptRoutes);
 const notificationRoutes = require("./routes/Notification/notificationRoutes");
 app.use("/notification", notificationRoutes);
 
-
+// discussion
+const discussionRoutes = require("./routes/Discussion/discussionRoutes");
+app.use("/lessons/:lessonId/discussions", discussionRoutes);
 
 const { errorHandler } = require("./middleware/Authentication/errorMiddleware");
 app.use(errorHandler);

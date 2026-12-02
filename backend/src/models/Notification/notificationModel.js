@@ -53,5 +53,28 @@ async function markAllAsRead(recipientId) {
 
   return rowCount;
 }
+async function insertWithClient(client, data) {
+  const { rows } = await client.query(
+    `INSERT INTO notifications
+       (recipient_id, notification_type, title, body, dedupe_key,
+        course_id, lesson_id, assessment_id, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+     ON CONFLICT (recipient_id, dedupe_key) DO NOTHING
+     RETURNING *`,
+    [
+      data.recipient_id,
+      data.notification_type,
+      data.title,
+      data.body,
+      data.dedupe_key,
+      data.course_id,
+      data.lesson_id,
+      data.assessment_id,
+    ]
+  );
 
-module.exports = { listByRecipient, insert, markAllAsRead, markAsRead };
+  return rows[0];
+}
+
+
+module.exports = { listByRecipient, insert, markAllAsRead, markAsRead, insertWithClient };

@@ -3,6 +3,7 @@ import { useAuth } from "../../hooks/Authentication/useAuth";
 import { Link, useNavigate } from "react-router-dom";
 import LoginButton from "./LoginButton";
 import ProfileButton from "../Profile/ProfileButton";
+import NotificationBell from "./NotificationBell";
 import SearchBar from "./SearchBar";
 import "./Header.css";
 

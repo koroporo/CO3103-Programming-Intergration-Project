@@ -1,22 +1,39 @@
 import { useEffect, useState } from "react";
 import { courses, featuredCourse } from "../../data/courses";
-import { useNavigate, useParams } from "react-router-dom";
-import Comments from "./Comments";
+import {
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
+
 import VideoLayout from "./VideoLayout";
 import SlideLayout from "./SlideLayout";
 import BackNavigation from "../../components/Common/BackNavigation";
+import DiscussionForum from "../../components/Lesson/DiscussionForum";
+
 import {
   getCourseApiUrl,
   getCourseAssetUrl,
   getLessonContent,
 } from "../../services/instructorCourseManagerService";
+
 import "./Lesson.css";
 
 export default function Lesson() {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState("video");
+  /*
+   * If the URL contains ?discussion=123,
+   * automatically open the Discussion tab.
+   *
+   * Example:
+   * /courses/1/40?discussion=123
+   */
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("discussion") ? "discussion" : "video"
+  );
 
   const [lesson, setLesson] = useState(null);
   const [instructorView, setInstructorView] = useState(false);
@@ -56,7 +73,10 @@ export default function Lesson() {
         // ==========================================================
         // 1. Fetch lesson content
         // ==========================================================
-        const lessonContent = await getLessonContent(courseId, lessonId);
+        const lessonContent = await getLessonContent(
+          courseId,
+          lessonId
+        );
 
         // ==========================================================
         // 2. Fetch assessments
@@ -96,11 +116,17 @@ export default function Lesson() {
         // ==========================================================
         const isInstructorView =
           assessmentResult.view_mode === "instructor";
+
         const groupedAttemptHistory = {};
 
-        if (lessonAssessments.length > 0 && !isInstructorView) {
+        if (
+          lessonAssessments.length > 0 &&
+          !isInstructorView
+        ) {
           const historyResponse = await fetch(
-            getCourseApiUrl("/assessments/attempts/history"),
+            getCourseApiUrl(
+              "/assessments/attempts/history"
+            ),
             {
               method: "GET",
               credentials: "include",
@@ -168,8 +194,12 @@ export default function Lesson() {
         if (!cancelled) {
           setLesson(lessonContent);
           setAssessments(lessonAssessments);
-          setAttemptHistory(groupedAttemptHistory);
-          setInstructorView(isInstructorView);
+          setAttemptHistory(
+            groupedAttemptHistory
+          );
+          setInstructorView(
+            isInstructorView
+          );
         }
       } catch (err) {
         if (!cancelled) {
@@ -236,7 +266,9 @@ export default function Lesson() {
   if (error || !lesson) {
     return (
       <div className="lesson-page-container">
-        <BackNavigation to={`/courses/${courseId}`}>
+        <BackNavigation
+          to={`/courses/${courseId}`}
+        >
           Back to course
         </BackNavigation>
 
@@ -254,7 +286,9 @@ export default function Lesson() {
       {/* ========================================================
           Back to course
       ======================================================== */}
-      <BackNavigation to={`/courses/${courseId}`}>
+      <BackNavigation
+        to={`/courses/${courseId}`}
+      >
         Back to course
       </BackNavigation>
 
@@ -266,26 +300,36 @@ export default function Lesson() {
           {lesson.title}
         </h1>
 
-        {(course || lesson.course_title) && (
+        {(course ||
+          lesson.course_title) && (
           <div className="lesson-page__instructor">
             <span className="lesson-page__avatar">
-              {course?.instructor?.charAt(0) || "T"}
+              {course?.instructor?.charAt(0) ||
+                "T"}
             </span>
 
             <span>
               {course?.instructor
                 ? `Instructor: ${course.instructor}`
-                : `Course: ${lesson.course_title || course?.title}`}
+                : `Course: ${
+                    lesson.course_title ||
+                    course?.title
+                  }`}
             </span>
           </div>
         )}
       </header>
 
-      {lesson.status && lesson.status !== "published" && (
-        <p className="lesson-draft-preview-notice" role="status">
-          Draft preview
-        </p>
-      )}
+      {lesson.status &&
+        lesson.status !==
+          "published" && (
+          <p
+            className="lesson-draft-preview-notice"
+            role="status"
+          >
+            Draft preview
+          </p>
+        )}
 
       {/* ========================================================
           Lesson tabs
@@ -294,6 +338,7 @@ export default function Lesson() {
         className="lesson-tabs-nav"
         aria-label="Lesson content tabs"
       >
+        {/* VIDEO */}
         <button
           onClick={() =>
             setActiveTab("video")
@@ -307,6 +352,7 @@ export default function Lesson() {
           Video
         </button>
 
+        {/* SLIDE */}
         <button
           onClick={() =>
             setActiveTab("slide")
@@ -320,6 +366,7 @@ export default function Lesson() {
           Slide
         </button>
 
+        {/* EXERCISES */}
         <button
           onClick={() =>
             setActiveTab("exercise")
@@ -331,6 +378,20 @@ export default function Lesson() {
           }
         >
           Exercises
+        </button>
+
+        {/* DISCUSSION */}
+        <button
+          onClick={() =>
+            setActiveTab("discussion")
+          }
+          className={
+            activeTab === "discussion"
+              ? "active"
+              : ""
+          }
+        >
+          Discussion
         </button>
       </nav>
 
@@ -351,7 +412,7 @@ export default function Lesson() {
                     course?.image
                 )}
                 videourl={getCourseAssetUrl(
-                  lesson.video.video_url,
+                  lesson.video.video_url
                 )}
               />
             ) : (
@@ -368,7 +429,6 @@ export default function Lesson() {
         ====================================================== */}
         {activeTab === "slide" && (
           <div className="lesson-materials">
-
             {slideMaterials.length >
             0 ? (
               slideMaterials.map(
@@ -384,9 +444,11 @@ export default function Lesson() {
                     {material.resource_url && (
                       <SlideLayout
                         slide={getCourseAssetUrl(
-                          material.resource_url,
+                          material.resource_url
                         )}
-                        title={material.title}
+                        title={
+                          material.title
+                        }
                       />
                     )}
                   </div>
@@ -399,7 +461,6 @@ export default function Lesson() {
                 lesson.
               </p>
             )}
-
           </div>
         )}
 
@@ -415,9 +476,6 @@ export default function Lesson() {
                 {assessments.map(
                   (assessment) => {
 
-                    // ------------------------------------------------
-                    // Get attempts belonging ONLY to this assessment
-                    // ------------------------------------------------
                     const attempts =
                       attemptHistory[
                         String(
@@ -425,13 +483,6 @@ export default function Lesson() {
                         )
                       ] || [];
 
-                    // ------------------------------------------------
-                    // Find an unfinished attempt.
-                    //
-                    // IMPORTANT:
-                    // This attempt does NOT consume
-                    // a maximum attempt.
-                    // ------------------------------------------------
                     const inProgressAttempt =
                       attempts.find(
                         (attempt) =>
@@ -439,18 +490,6 @@ export default function Lesson() {
                           "in_progress"
                       );
 
-                    // ------------------------------------------------
-                    // Only completed attempts count
-                    // toward max_attempts.
-                    //
-                    // Example:
-                    //
-                    // #1 awaiting_grading
-                    // #2 awaiting_grading
-                    // #3 in_progress
-                    //
-                    // usedAttempts = 2
-                    // ------------------------------------------------
                     const completedAttempts =
                       attempts.filter(
                         (attempt) =>
@@ -461,16 +500,6 @@ export default function Lesson() {
                     const usedAttempts =
                       completedAttempts.length;
 
-                    // ------------------------------------------------
-                    // Maximum attempts is reached ONLY when:
-                    //
-                    // 1. max_attempts exists
-                    // 2. completed attempts >= max
-                    // 3. there is NO in-progress attempt
-                    //
-                    // The third condition is important because
-                    // the learner must be able to resume.
-                    // ------------------------------------------------
                     const maxAttemptsReached =
                       assessment.max_attempts !==
                         null &&
@@ -482,9 +511,6 @@ export default function Lesson() {
                         ) &&
                       !inProgressAttempt;
 
-                    // ------------------------------------------------
-                    // Determine assessment type
-                    // ------------------------------------------------
                     const isQuiz =
                       assessment.purpose ===
                       "lesson_quiz";
@@ -501,9 +527,7 @@ export default function Lesson() {
                         className="lesson-quiz-card"
                       >
 
-                        {/* ==================================================
-                            Assessment information
-                        ================================================== */}
+                        {/* Assessment information */}
 
                         <h3>
                           {
@@ -555,7 +579,9 @@ export default function Lesson() {
 
                           <p>
                             Attempts used:{" "}
-                            {instructorView ? "Learner-only" : usedAttempts}
+                            {instructorView
+                              ? "Learner-only"
+                              : usedAttempts}
 
                             {!instructorView &&
                             assessment.max_attempts !==
@@ -568,27 +594,16 @@ export default function Lesson() {
 
                         </div>
 
-                        {/* ==================================================
-                            ASSESSMENT ACTION
-                        ================================================== */}
+                        {/* Assessment action */}
 
                         {instructorView ? (
                           <p className="lesson-quiz-preview-notice">
                             Instructor preview. Quiz attempts and learner
                             history are available to learners only.
                           </p>
+
                         ) : inProgressAttempt ? (
 
-                          /*
-                           * =================================================
-                           * CASE 1:
-                           *
-                           * There is already an unfinished attempt.
-                           *
-                           * Do NOT create another attempt.
-                           * Pass the existing attemptId to the taking page.
-                           * =================================================
-                           */
                           <button
                             type="button"
                             className="lesson-quiz-button"
@@ -638,38 +653,14 @@ export default function Lesson() {
 
                         ) : maxAttemptsReached ? (
 
-                          /*
-                           * =================================================
-                           * CASE 2:
-                           *
-                           * No unfinished attempt remains and
-                           * maximum attempts have been used.
-                           * =================================================
-                           */
                           <div className="lesson-quiz-max-attempts">
                             <p>
-                              You have
-                              reached
-                              the
-                              maximum
-                              number
-                              of
-                              attempts
-                              for
-                              this
-                              assessment.
+                              You have reached the maximum number of attempts for this assessment.
                             </p>
                           </div>
 
                         ) : (
 
-                          /*
-                           * =================================================
-                           * CASE 3:
-                           *
-                           * Learner can create a NEW attempt.
-                           * =================================================
-                           */
                           <button
                             type="button"
                             className="lesson-quiz-button"
@@ -714,76 +705,90 @@ export default function Lesson() {
                           </button>
                         )}
 
-                        {/* ==================================================
-    Attempt history
-================================================== */}
+                        {/* Attempt history */}
 
-{!instructorView && attempts.length > 0 && (
-  <div className="lesson-quiz-history">
+                        {!instructorView &&
+                          attempts.length >
+                            0 && (
+                            <div className="lesson-quiz-history">
 
-    <h4>
-      Attempt History
-    </h4>
+                              <h4>
+                                Attempt History
+                              </h4>
 
-    {attempts.map(
-      (attempt) => (
-        <div
-          key={attempt.id}
-          className="lesson-quiz-history-item"
-        >
+                              {attempts.map(
+                                (
+                                  attempt
+                                ) => (
+                                  <div
+                                    key={
+                                      attempt.id
+                                    }
+                                    className="lesson-quiz-history-item"
+                                  >
 
-          <span>
-            Attempt #
-            {attempt.attempt_number}
-          </span>
+                                    <span>
+                                      Attempt #
+                                      {
+                                        attempt.attempt_number
+                                      }
+                                    </span>
 
-          <span>
-            {attempt.status === "graded"
-              ? `${Number(
-                  attempt.score
-                ).toFixed(
-                  2
-                )} / ${Number(
-                  attempt.max_points
-                ).toFixed(
-                  2
-                )}`
-              : attempt.status === "awaiting_grading"
-              ? "Awaiting grading"
-              : attempt.status === "in_progress"
-              ? "In progress"
-              : attempt.status}
-          </span>
+                                    <span>
+                                      {attempt.status ===
+                                      "graded"
+                                        ? `${Number(
+                                            attempt.score
+                                          ).toFixed(
+                                            2
+                                          )} / ${Number(
+                                            attempt.max_points
+                                          ).toFixed(
+                                            2
+                                          )}`
+                                        : attempt.status ===
+                                          "awaiting_grading"
+                                        ? "Awaiting grading"
+                                        : attempt.status ===
+                                          "in_progress"
+                                        ? "In progress"
+                                        : attempt.status}
+                                    </span>
 
-          {/* View result */}
-          {(
-            attempt.status === "submitted" ||
-            attempt.status === "graded" ||
-            attempt.status === "awaiting_grading"
-          ) && (
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  `/assessments/attempts/${attempt.id}/result`,
-                  {
-                    state: {
-                      backTo: `/courses/${courseId}/${lessonId}`,
-                    },
-                  }
-                )
-              }
-            >
-              View Result
-            </button>
-          )}
+                                    {/* View result */}
 
-        </div>
-      )
-    )}
+                                    {(
+                                      attempt.status ===
+                                        "submitted" ||
+                                      attempt.status ===
+                                        "graded" ||
+                                      attempt.status ===
+                                        "awaiting_grading"
+                                    ) && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          navigate(
+                                            `/assessments/attempts/${attempt.id}/result`,
+                                            {
+                                              state: {
+                                                backTo:
+                                                  `/courses/${courseId}/${lessonId}`,
+                                              },
+                                            }
+                                          )
+                                        }
+                                      >
+                                        View Result
+                                      </button>
+                                    )}
 
-  </div>
-)}
+                                  </div>
+                                )
+                              )}
+
+                            </div>
+                          )}
 
                       </div>
                     );
@@ -801,40 +806,17 @@ export default function Lesson() {
           </>
         )}
 
-        {/* ========================================================
-            Lesson text content
-        ======================================================== */}
-        {lesson.lesson_content && (
-          <section className="lesson-content-section">
-
-            <h2>
-              Lesson Content
-            </h2>
-
-            <div className="lesson-content-text">
-              {
-                lesson.lesson_content
-              }
-            </div>
-
-          </section>
+        {/* ======================================================
+            DISCUSSION TAB
+        ====================================================== */}
+        {activeTab === "discussion" && (
+          <DiscussionForum
+            key={lessonId}
+            lessonId={lessonId}
+          />
         )}
 
       </div>
-
-      {/* ==========================================================
-          Comments
-      ========================================================== */}
-      <section
-        className="lesson-comments-section"
-        aria-label="Lesson comments"
-      >
-        <h2>
-          Comments
-        </h2>
-
-        <Comments comments={[]} />
-      </section>
 
     </div>
   );

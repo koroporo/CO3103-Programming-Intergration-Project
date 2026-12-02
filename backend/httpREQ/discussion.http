@@ -1,0 +1,233 @@
+@baseUrl = http://localhost:3000
+@lessonId = 40
+@discussionId = 1
+@replyId = 2
+
+@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTYxODEwNTYsImV4cCI6MTc5NjE4MTk1Nn0.OYmOZ-MU9jC217yqHCeysXlk51ct3Rj3amA4tHkZU74
+@instructorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTYxODEwNzAsImV4cCI6MTc5NjE4MTk3MH0.vpHA0W3Nu0HyKNKq8CwQZzAT23I5561wA0WircjhHr0
+@adminToken = YOUR_ADMIN_JWT
+
+### Login - Learner
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "I_Love_Teaching"
+}
+####
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ltrongphuc06@gmail.com",
+  "password": "phuc2006"
+}
+####
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "AdminTest123!"
+}
+
+### =========================================================
+### 1. LIST DISCUSSIONS
+### =========================================================
+
+### List top-level discussions
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions
+Authorization: Bearer {{learnerToken}}
+
+
+### List with pagination
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions?page=1&limit=10
+Authorization: Bearer {{learnerToken}}
+
+
+### =========================================================
+### 2. CREATE TOP-LEVEL DISCUSSION
+### =========================================================
+
+### Create a new discussion -> work
+POST {{baseUrl}}/lessons/{{lessonId}}/discussions
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "content": "Can someone explain the difference between IELTS Writing Task 1 and Task 2?"
+}
+
+
+### =========================================================
+### 3. GET ONE DISCUSSION
+### =========================================================
+
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{learnerToken}}
+
+
+### =========================================================
+### 4. CREATE REPLY
+### =========================================================
+
+### Reply to a top-level discussion
+POST {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}/replies
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "content": "Thank you, I have been wondering about this question!"
+}
+
+
+### =========================================================
+### 5. LIST REPLIES
+### =========================================================
+
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}/replies
+Authorization: Bearer {{learnerToken}}
+
+
+### With pagination
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}/replies?page=1&limit=10
+Authorization: Bearer {{learnerToken}}
+
+
+### =========================================================
+### 6. REPLY TO REPLY
+### Expected: 400
+### Your service only supports ONE reply level.
+### =========================================================
+
+POST {{baseUrl}}/lessons/{{lessonId}}/discussions/{{replyId}}/replies
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "content": "This is a reply to another reply."
+}
+
+
+### =========================================================
+### 7. EDIT OWN DISCUSSION
+### =========================================================
+
+PATCH {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "content": "Updated question: Can someone explain IELTS Writing Task 1?"
+}
+
+
+### =========================================================
+### 8. RESOLVE OWN DISCUSSION
+### =========================================================
+
+PATCH {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "is_resolved": true
+}
+
+
+### =========================================================
+### 9. PIN DISCUSSION
+### Instructor/admin only
+### Expected: 200
+### =========================================================
+
+PATCH {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "is_pinned": true
+}
+
+
+### =========================================================
+### 10. UNPIN DISCUSSION
+### Instructor/admin only
+### =========================================================
+
+PATCH {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "is_pinned": false
+}
+
+
+### =========================================================
+### 11. EDIT SOMEONE ELSE'S CONTENT
+### Expected: 403
+### =========================================================
+
+PATCH {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{learnerToken}}
+Content-Type: application/json
+
+{
+  "content": "Trying to edit another user's discussion."
+}
+
+
+### =========================================================
+### 12. DELETE OWN DISCUSSION
+### Expected: 204
+### =========================================================
+
+DELETE {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{learnerToken}}
+
+
+### =========================================================
+### 13. DELETE DISCUSSION AS INSTRUCTOR
+### Instructor of the course can moderate
+### Expected: 204
+### =========================================================
+
+DELETE {{baseUrl}}/lessons/{{lessonId}}/discussions/{{discussionId}}
+Authorization: Bearer {{instructorToken}}
+
+
+### =========================================================
+### 14. ACCESS WITHOUT TOKEN
+### Expected: 401
+### =========================================================
+
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions
+
+
+### =========================================================
+### 15. INVALID LESSON ID
+### Expected: 400
+### =========================================================
+
+GET {{baseUrl}}/lessons/abc/discussions
+Authorization: Bearer {{learnerToken}}
+
+
+### =========================================================
+### 16. NON-EXISTENT DISCUSSION
+### Expected: 404
+### =========================================================
+
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions/999999
+Authorization: Bearer {{learnerToken}}
+
+
+### =========================================================
+### 17. NON-ENROLLED LEARNER
+### Expected: 403
+### =========================================================
+
+GET {{baseUrl}}/lessons/{{lessonId}}/discussions
+Authorization: Bearer NON_ENROLLED_LEARNER_JWT
