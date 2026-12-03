@@ -8,6 +8,7 @@ const passwordResetRoutes = require("./routes/Authentication/passwordResetRoutes
 const applicationRoutes = require("./routes/InstructorApplication/roleApplicationRoutes");
 const courseRoutes = require("./routes/Course/courseRoutes");
 const enrollmentRoutes = require("./routes/Enrollment/enrollmentRoutes");
+const auditLogRoutes = require("./routes/AuditLog/auditLogRoutes");
 const { errorHandler } = require("./middleware/Authentication/errorMiddleware");
 
 const app = express();
@@ -40,8 +41,17 @@ api.use("/preferences", preferencesRoutes);
 api.use("/role-applications", applicationRoutes);
 api.use("/courses", courseRoutes);
 api.use("/enrollment", enrollmentRoutes);
+api.use("/audit-logs", auditLogRoutes);
 
 app.use("/api", api);
 app.use(errorHandler); // phải nằm cuối
+
+if (require.main === module) {
+  require("dotenv").config();
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}`);
+  });
+}
 
 module.exports = app;

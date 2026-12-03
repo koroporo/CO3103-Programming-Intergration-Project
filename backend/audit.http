@@ -1,0 +1,123 @@
+# Audit log API — chạy bằng extension REST Client (VS Code).
+# Chỉ admin được gọi. Audit log là append-only: chỉ có GET và POST.
+# Chạy lần lượt từ trên xuống: bước 0 tạo admin + login để lấy token tự động.
+
+@baseUrl = http://localhost:3000/api
+@adminEmail = audit.admin@example.com
+@adminPassword = Admin@12345
+@token = {{login.response.body.$.token}}
+
+### 0.1 Tạo tài khoản admin để test (409 nếu đã tạo rồi -> bỏ qua, chạy tiếp 0.2)
+POST {{baseUrl}}/auth/adminRegister
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}",
+  "full_name": "Audit Admin"
+}
+
+### 0.2 Đăng nhập admin -> token được dùng cho các request bên dưới
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+
+########## POST /audit-logs ##########
+
+### 1. Tạo audit log (201). actor_id + actor_role_snapshot lấy từ token.
+# password_hash / token trong before_data, after_data sẽ bị lưu thành "[REDACTED]".
+# @name createLog
+POST {{baseUrl}}/audit-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "action": "suspend_user",
+  "entity_type": "account",
+  "entity_id": "42",
+  "before_data": { "status": "active", "password_hash": "$2b$10$abc" },
+  "after_data": { "status": "suspended" },
+  "reason": "Spam nhiều lần trong discussion"
+}
+
+### 2. Tạo log tối thiểu: chỉ action, entity_type, entity_id (201)
+POST {{baseUrl}}/audit-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "action": "hide_course",
+  "entity_type": "course",
+  "entity_id": 7
+}
+
+### 3. Lỗi 400: thiếu action
+POST {{baseUrl}}/audit-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "entity_type": "course",
+  "entity_id": "7"
+}
+
+### 4. Lỗi 400: không cho client tự gửi actor_id / created_at
+POST {{baseUrl}}/audit-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "action": "hide_course",
+  "entity_type": "course",
+  "entity_id": "7",
+  "actor_id": "999"
+}
+
+### 5. Lỗi 400: before_data phải là object/array/null
+POST {{baseUrl}}/audit-logs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "action": "hide_course",
+  "entity_type": "course",
+  "entity_id": "7",
+  "before_data": "visible"
+}
+
+
+########## GET /audit-logs ##########
+
+### 6. Danh sách mới nhất trước (mặc định limit=20, offset=0)
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{token}}
+
+### 7. Lọc + phân trang. Các filter đều không bắt buộc:
+# actor_id, action, entity_type, entity_id, from, to (ISO 8601), limit (1-100), offset
+GET {{baseUrl}}/audit-logs?action=suspend_user&entity_type=account&entity_id=42&limit=5&offset=0
+Authorization: Bearer {{token}}
+
+### 8. Lọc theo khoảng thời gian
+GET {{baseUrl}}/audit-logs?from=2026-12-01&to=2026-12-31T23:59:59Z
+Authorization: Bearer {{token}}
+
+### 9. Chi tiết log vừa tạo ở bước 1
+GET {{baseUrl}}/audit-logs/{{createLog.response.body.$.data.id}}
+Authorization: Bearer {{token}}
+
+### 10. Lỗi 404: id không tồn tại
+GET {{baseUrl}}/audit-logs/999999999
+Authorization: Bearer {{token}}
+
+### 11. Lỗi 400: query sai (limit > 100)
+GET {{baseUrl}}/audit-logs?limit=500
+Authorization: Bearer {{token}}
+
+### 12. Lỗi 401: không gửi token
+GET {{baseUrl}}/audit-logs
