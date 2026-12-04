@@ -290,6 +290,13 @@ app.use("/notification", notificationRoutes);
 const discussionRoutes = require("./routes/Discussion/discussionRoutes");
 app.use("/lessons/:lessonId/discussions", discussionRoutes);
 
+// review
+const reviewRoutes = require("./routes/Review/reviewRoutes");
+
+app.use("/courses", reviewRoutes);
+
+
+
 const { errorHandler } = require("./middleware/Authentication/errorMiddleware");
 app.use(errorHandler);
 module.exports = app;

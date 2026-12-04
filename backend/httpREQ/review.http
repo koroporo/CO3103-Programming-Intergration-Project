@@ -1,0 +1,79 @@
+### Review API Tests
+
+@baseUrl = http://localhost:3000
+@courseId = 20
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTYzNTU4NjcsImV4cCI6MTc5NjM1Njc2N30.__B2bfWUCX5l8Q0CbXKyliJ37cW7fqfiPpwqyl9nRqU
+
+#### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ltrongphuc06@gmail.com",
+  "password": "phuc2006"
+}
+
+
+### 1. Get course reviews (Public)
+GET {{baseUrl}}/courses/{{courseId}}/reviews
+
+### 2. Submit a review (Authenticated learner)
+POST {{baseUrl}}/courses/{{courseId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "rating": 5,
+  "perceived_difficulty": "appropriate",
+  "comment": "The course was very useful and well structured."
+}
+
+### 3. Submit review without a comment
+POST {{baseUrl}}/courses/{{courseId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "rating": 4,
+  "perceived_difficulty": "too_easy"
+}
+
+### 4. Test invalid rating (Expected: 400)
+POST {{baseUrl}}/courses/{{courseId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "rating": 6,
+  "perceived_difficulty": "appropriate",
+  "comment": "Invalid rating test"
+}
+
+### 5. Test invalid difficulty (Expected: 400)
+POST {{baseUrl}}/courses/{{courseId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "rating": 4,
+  "perceived_difficulty": "medium",
+  "comment": "Invalid difficulty test"
+}
+
+### 6. Test invalid course ID (Expected: 400)
+GET {{baseUrl}}/courses/abc/reviews
+
+### 7. Test non-existing course (Expected: 404)
+GET {{baseUrl}}/courses/999999/reviews
+
+### 8. Test duplicate review (Expected: 409)
+# Run this after successfully submitting a review for the same enrollment.
+POST {{baseUrl}}/courses/{{courseId}}/reviews
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "rating": 3,
+  "perceived_difficulty": "too_hard",
+  "comment": "Duplicate review test"
+}
