@@ -198,7 +198,6 @@ const [reportSuccess, setReportSuccess] = useState("");
 
   const tags = course.tags ?? [];
 
-  const reviews = course.reviews ?? [];
 
   return (
     <div className="course-page">
@@ -375,7 +374,12 @@ const [reportSuccess, setReportSuccess] = useState("");
         <CourseMaterials materials={course.materials ?? []} />
       )}
 
-      {activeTab === "reviews" && <CourseReviews reviews={reviews} />}
+      {activeTab === "reviews" && (
+  <CourseReviews
+    courseId={course.id}
+    enrollmentStatus={enrollment.enrollmentStatus}
+  />
+)}
       {showReportModal && (
   <div className="report-modal-overlay">
     <div className="report-modal">

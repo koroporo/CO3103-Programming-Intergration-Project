@@ -2,7 +2,7 @@
 
 @baseUrl = http://localhost:3000
 @courseId = 20
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTYzNTU4NjcsImV4cCI6MTc5NjM1Njc2N30.__B2bfWUCX5l8Q0CbXKyliJ37cW7fqfiPpwqyl9nRqU
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTY0NDAzNTIsImV4cCI6MTc5NjQ0MTI1Mn0.3joAj-UBZA8Z87HThagKVUupdsePbL_KDsjPc7pA-Yc
 
 #### Login
 POST {{baseUrl}}/api/auth/login
@@ -16,6 +16,9 @@ Content-Type: application/json
 
 ### 1. Get course reviews (Public)
 GET {{baseUrl}}/courses/{{courseId}}/reviews
+### 1.5 test current learner review
+GET {{baseUrl}}/courses/20/reviews/me
+Authorization: Bearer {{token}}
 
 ### 2. Submit a review (Authenticated learner)
 POST {{baseUrl}}/courses/{{courseId}}/reviews

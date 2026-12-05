@@ -9,8 +9,14 @@ router.get("/:courseId/reviews", reviewController.getReviews);
 router.post(
   "/:courseId/reviews",
   authenticate,
-  authorizeRoles("learner", "user"),
+  authorizeRoles("learner", "user", "instructor"),
   reviewController.postReview
+);
+
+router.get(
+  "/:courseId/reviews/me",
+  authenticate,
+  reviewController.getMyReview
 );
 
 module.exports = router;

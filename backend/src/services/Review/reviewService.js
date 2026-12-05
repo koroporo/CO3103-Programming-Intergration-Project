@@ -107,7 +107,35 @@ async function createCourseReview(rawCourseId, payload, user) {
   }
 }
 
+async function getMyReview(courseId, learnerId) {
+  const parsedCourseId = Number(courseId);
+  const parsedLearnerId = Number(learnerId);
+
+  if (
+    !Number.isInteger(parsedCourseId) ||
+    parsedCourseId <= 0 ||
+    !Number.isInteger(parsedLearnerId) ||
+    parsedLearnerId <= 0
+  ) {
+    const error = new Error("Invalid course or learner ID.");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const myReview = await reviewModel.findMyReview(
+    parsedCourseId,
+    parsedLearnerId
+  );
+
+  return {
+    has_reviewed: Boolean(myReview),
+    my_review: myReview,
+  };
+}
+
+
 module.exports = {
   getCourseReviews,
   createCourseReview,
+  getMyReview,
 };

@@ -17,7 +17,26 @@ async function postReview(req, res) {
   });
 }
 
+async function getMyReview(req, res, next) {
+  try {
+    const { courseId } = req.params;
+
+    // Get the current user's ID from authentication middleware
+    const learnerId = req.user.id;
+
+    const result = await reviewService.getMyReview(
+      courseId,
+      learnerId
+    );
+
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getReviews,
   postReview,
+  getMyReview,
 };

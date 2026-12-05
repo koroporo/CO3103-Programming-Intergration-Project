@@ -93,6 +93,29 @@ async function createReview({ enrollmentId, starRating, perceivedDifficulty, com
   return result.rows[0];
 }
 
+async function findMyReview(courseId, learnerId) {
+  const query = `
+    SELECT
+      cr.id,
+      cr.star_rating AS rating,
+      cr.perceived_difficulty,
+      cr.comment,
+      cr.created_at,
+      cr.updated_at
+    FROM course_reviews cr
+    JOIN enrollments e
+      ON e.id = cr.enrollment_id
+    WHERE e.course_id = $1
+      AND e.learner_id = $2
+    LIMIT 1
+  `;
+
+  const result = await pool.query(query, [courseId, learnerId]);
+
+  return result.rows[0] || null;
+}
+
+
 module.exports = {
   findCourseById,
   findEnrollment,
@@ -100,4 +123,6 @@ module.exports = {
   listVisibleByCourseId,
   getCourseReviewStats,
   createReview,
+  findMyReview,
+  
 };
