@@ -275,8 +275,12 @@ app.use("/enrollment", enrollmentRoutes);
 
 //ASSESSMENT
 const assessmentRoutes = require("./routes/Assessment/assessmentRoutes");
-
 app.use("/assessment", assessmentRoutes);
+// instructor grade assignment
+const instructorAssignmentRoutes = require("./routes/Assessment/instructorAssignmentRoutes");
+app.use("/instructor", instructorAssignmentRoutes);
+
+
 
 // Lesson quizzes (attempts, auto grading) from feature/assessment-quiz
 const quizAttemptRoutes = require("./routes/Assessment/quizAttemptRoutes");
@@ -292,7 +296,6 @@ app.use("/lessons/:lessonId/discussions", discussionRoutes);
 
 // review
 const reviewRoutes = require("./routes/Review/reviewRoutes");
-
 app.use("/courses", reviewRoutes);
 
 

@@ -1,0 +1,46 @@
+
+@baseUrl = http://localhost:3000
+@instructorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU3Iiwicm9sZSI6Imluc3RydWN0b3IiLCJpYXQiOjE3OTY0NTg4OTEsImV4cCI6MTc5NjQ1OTc5MX0._KAP70IDaWWDC-MFo3uLRJ2D6T4ta_Z7tMA2JZpLrek
+@courseId = 20
+@attemptId = 36
+
+#### LOG IN
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "I_Love_Teaching"
+}
+
+###Test listing all from instructor token
+GET http://localhost:3000/instructor/assignment-submissions
+Authorization: Bearer {{instructorToken}}
+
+### 1. List all assignment submissions
+GET {{baseUrl}}/instructor/courses/{{courseId}}/assignment-submissions
+Authorization: Bearer {{instructorToken}}
+
+### 2. List only submissions awaiting grading
+GET {{baseUrl}}/instructor/courses/{{courseId}}/assignment-submissions?status=awaiting_grading
+Authorization: Bearer {{instructorToken}}
+
+### 3. Get one submission
+GET {{baseUrl}}/instructor/assignment-attempts/{{attemptId}}
+Authorization: Bearer {{instructorToken}}
+
+### 4. Grade submission
+PATCH {{baseUrl}}/instructor/assignment-attempts/{{attemptId}}/grade
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "answers": [
+    {
+      "attempt_question_id": "45",
+      "awarded_points": 85,
+      "feedback": "Good response. Try to develop your ideas with more specific examples."
+    }
+  ],
+  "feedback": "Good overall submission. Keep improving your writing."
+}

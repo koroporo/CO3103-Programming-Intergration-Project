@@ -33,6 +33,7 @@ import QuizTaking from "./pages/Quizzes/QuizTaking";
 import QuizResult from "./pages/Quizzes/QuizResult";
 import AssessmentBuilder from "./pages/Instructor/AssessmentBuilder";
 import WritingTaking from "./pages/Quizzes/WritingTaking";
+import AssignmentGrading from "./pages/Instructor/AssignmentGrading";
 
 export default function AppRoutes() {
   return (
@@ -90,6 +91,12 @@ export default function AppRoutes() {
       <Route element={<SiteLayout variant="admin" />}>
         <Route path="/admin-board" element={<AdminLayout />} />
       </Route>
+
+<Route
+    path="/instructor/assignment-attempts/:attemptId"
+    element={<AssignmentGrading></AssignmentGrading>}
+/>
+
     </Routes>
   );
 }

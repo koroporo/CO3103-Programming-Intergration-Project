@@ -10,8 +10,9 @@ const assessmentController = require("../../controllers/Assessment/assessmentCon
 router.post(
   "/submit",
   authenticate,
-  authorizeRoles("learner"),
+  authorizeRoles("learner", "instructor"),
   assessmentController.submitAssessment
 );
+
 
 module.exports = router;
