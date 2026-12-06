@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./Loginpage.css";
 import "./Button.css";
 import { login } from "../../services/authServices/login";
@@ -13,10 +13,19 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { loginUser } = useAuth();
+  const requestedReturnTo = location.state?.from;
+  const returnTo =
+    typeof requestedReturnTo === "string" &&
+    requestedReturnTo.startsWith("/") &&
+    !requestedReturnTo.startsWith("//")
+      ? requestedReturnTo
+      : "/";
+
   function handleRegister()
   {
-    navigate("/signup");
+    navigate("/signup", { state: { from: returnTo } });
   }
 
   async function handleSubmit(event) {
@@ -31,7 +40,7 @@ export default function LoginPage() {
       console.log("Token:", data.token);
       console.log("User:", data.user);
 
-      navigate("/");
+      navigate(returnTo, { replace: true });
     } catch (err) {
       setError(err.message || "Login failed. Please try again.");
     } finally {
@@ -45,7 +54,7 @@ export default function LoginPage() {
         <button
           type="button"
           className="btn-back"
-          onClick={() => navigate("/")}
+          onClick={() => navigate(returnTo, { replace: true })}
         >
           <svg
             width="18"

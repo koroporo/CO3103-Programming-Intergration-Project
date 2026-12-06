@@ -47,11 +47,6 @@ export default function ProfileButton() {
     navigate("/history");
   }
 
-  function handleNotifications() {
-    setIsOpen(false);
-    navigate("/notifications");
-  }
-
   function handleAdmin() {
     setIsOpen(false);
     navigate("/admin-board");
@@ -128,8 +123,6 @@ export default function ProfileButton() {
                   <button onClick={handleHistory} type="button">Learning history</button>
                 </>
               )}
-              <button onClick={handleNotifications} type="button">Notifications</button>
-
               {role === "learner" && (
                 <>
                   <span className="menu-group-label">More</span>

@@ -1,5 +1,7 @@
 .admin-layout {
   display: flex;
+  width: 100%;
+  min-width: 0;
   min-height: calc(100vh - var(--site-header-height, 70px));
   background: #f5f5f7;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif;
@@ -51,7 +53,8 @@
   flex: 1;
   padding: 32px;
   max-width: 1400px;
-  width: 100%;
+  width: auto;
+  min-width: 0;
   box-sizing: border-box;
   margin: 0 auto;
 }
@@ -63,7 +66,7 @@
 
 .admin-page-header h1 {
   margin: 0 0 6px;
-  font-size: 28px;
+  font-size: clamp(24px, 3vw, 28px);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #111827;
@@ -75,13 +78,58 @@
   font-size: 14px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .admin-layout {
     flex-direction: column;
   }
 
-  .admin-content {
-    padding: 20px 16px;
+  .navigation-panel {
+    position: sticky;
+    top: var(--site-header-height, 70px);
+    z-index: 20;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   }
 
+  .navigation-panel nav {
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .navigation-panel nav button {
+    width: auto;
+    min-height: 44px;
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .admin-content {
+    width: 100%;
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-content {
+    padding: 18px 12px;
+  }
+
+  .admin-page-header {
+    margin-bottom: 18px;
+  }
+
+  .admin-page-header p {
+    line-height: 1.5;
+  }
 }

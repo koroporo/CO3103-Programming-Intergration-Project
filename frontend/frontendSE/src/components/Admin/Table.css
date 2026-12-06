@@ -140,6 +140,7 @@
 /* Actions cell buttons (Edit, Ban, Approve) */
 .table-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -193,3 +194,262 @@
 .table-row--clickable { cursor: pointer; }
 
 .table-row--clickable:hover { background: #f5f5f7; }
+
+.admin-table-container {
+  min-width: 0;
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid #e5e5ea;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 3%);
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e5e5ea;
+}
+
+.table-header h2 {
+  min-width: 0;
+  margin: 0;
+  color: #1d1d1f;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.table-controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.table-controls select,
+.table-controls input {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  background: #fff;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13px;
+}
+
+.table-controls select {
+  max-width: 190px;
+}
+
+.table-controls input {
+  width: min(220px, 32vw);
+}
+
+.table-controls select:focus-visible,
+.table-controls input:focus-visible,
+.pagination button:focus-visible,
+.table-btn:focus-visible {
+  outline: 3px solid rgb(0 122 255 / 32%);
+  outline-offset: 2px;
+}
+
+.table-wrapper {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #1d1d1f;
+  font-size: 13px;
+  text-align: left;
+}
+
+.admin-table th {
+  padding: 12px 14px;
+  background: #f8f8fa;
+  color: #6e6e73;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+}
+
+.admin-table td {
+  max-width: 360px;
+  padding: 13px 14px;
+  border-top: 1px solid #f0f0f2;
+  color: #3a3a3c;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.admin-table tbody tr:first-child td {
+  border-top-color: #e5e5ea;
+}
+
+.admin-table .clickable-row {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.admin-table .clickable-row:hover {
+  background: #f8f8fa;
+}
+
+.admin-table .clickable-row:focus-within {
+  background: #f4f8ff;
+}
+
+.admin-table .clickable-row td:last-child {
+  min-width: 130px;
+}
+
+.table-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #f2f2f7;
+  color: #6e6e73;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.table-badge.badge-success {
+  background: #e8f5eb;
+  color: #267344;
+}
+
+.table-badge.badge-warning {
+  background: #fff3d6;
+  color: #8a5700;
+}
+
+.table-badge.badge-danger {
+  background: #ffebea;
+  color: #bd3b35;
+}
+
+.table-badge.badge-info {
+  background: #eaf2ff;
+  color: #2457a6;
+}
+
+.empty-table {
+  padding: 28px 16px !important;
+  color: #8e8e93 !important;
+  text-align: center;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid #e5e5ea;
+  color: #6e6e73;
+  font-size: 12px;
+}
+
+.pagination button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  background: #fff;
+  color: #1d1d1f;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #f5f5f7;
+}
+
+.pagination button:disabled {
+  color: #8e8e93;
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (max-width: 768px) {
+  .admin-table-container {
+    margin-top: 12px;
+  }
+
+  .table-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .table-controls {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .table-controls select {
+    flex: 0 1 44%;
+    max-width: 44%;
+  }
+
+  .table-controls input {
+    width: auto;
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .table-header {
+    padding: 14px 12px;
+  }
+
+  .table-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .table-controls select,
+  .table-controls input {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+  }
+
+  .admin-table {
+    min-width: 640px;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+
+  .table-actions {
+    gap: 6px;
+  }
+
+  .table-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+}

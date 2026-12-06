@@ -2,7 +2,6 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import MyAccount from "./pages/ProfilePage/MyAccount";
 import History from "./pages/ProfilePage/History";
-import Notifications from "./pages/ProfilePage/Notifications";
 //import AdminBoard from "./pages/ProfilePage/AdminBoard";
 import ApplyInstructor from "./pages/ProfilePage/ApplyInstructor";
 import LoginPage from "./pages/Loginpage/Loginpage";
@@ -48,7 +47,6 @@ export default function AppRoutes() {
         <Route path="/courses/:courseId/:lessonId" element={<Lesson />} />
         <Route path="/my-account" element={<MyAccount />} />
         <Route path="/history" element={<History />} />
-        <Route path="/notifications" element={<Notifications />} />
         <Route path="/my-courses" element={<MyCourses />} />
         <Route path="/apply-instructor" element={<ApplyInstructor />} />
         <Route path="/assessments" element={<AssessmentPage />} />

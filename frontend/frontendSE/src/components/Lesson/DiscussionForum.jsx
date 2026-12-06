@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/Authentication/useAuth";
 import {
   discussionPath,
@@ -9,7 +9,10 @@ import "./DiscussionForum.css";
 
 function PostForm({
   label,
+  submitLabel = label,
+  className = "",
   initialValue = "",
+  placeholder = "Share a question or an idea about this lesson…",
   onSubmit,
   onCancel,
 }) {
@@ -36,7 +39,7 @@ function PostForm({
   }
 
   return (
-    <form className="discussion-form" onSubmit={submit}>
+    <form className={`discussion-form ${className}`} onSubmit={submit}>
       <label>
         {label}
 
@@ -47,7 +50,7 @@ function PostForm({
           maxLength={10000}
           required
           disabled={busy}
-          placeholder="Share a question or an idea about this lesson…"
+          placeholder={placeholder}
         />
       </label>
 
@@ -56,7 +59,7 @@ function PostForm({
           type="submit"
           disabled={busy || !content.trim()}
         >
-          {busy ? "Posting…" : label}
+          {busy ? "Posting…" : submitLabel}
         </button>
 
         {onCancel && (
@@ -110,7 +113,11 @@ function Post({
 
   return (
     <article
-      className="discussion-post"
+      className={`discussion-post ${
+        post.parent_id
+          ? "discussion-post--reply"
+          : "discussion-post--topic"
+      }`}
       id={`discussion-${post.id}`}
     >
       <header>
@@ -133,7 +140,7 @@ function Post({
         )}
 
         {post.is_resolved && (
-          <span className="discussion-badge">
+          <span className="discussion-badge discussion-badge--resolved">
             Resolved
           </span>
         )}
@@ -402,61 +409,69 @@ function Thread({
             onDelete={remove}
           />
 
-          <h3>Replies</h3>
+          <section
+            className="discussion-reply-section"
+            aria-labelledby="discussion-replies-heading"
+          >
+            <div className="discussion-reply-heading">
+              <h3 id="discussion-replies-heading">Replies</h3>
+              {replies.length > 0 && (
+                <span>
+                  {replies.length} shown
+                </span>
+              )}
+            </div>
 
-          {replies.length === 0 && (
-            <p>
-              No replies on this page yet.
-            </p>
-          )}
+            {replies.length === 0 ? (
+              <p className="discussion-empty-replies">
+                No replies yet. Start the conversation.
+              </p>
+            ) : (
+              <div className="discussion-replies">
+                {replies.map((reply) => (
+                  <Post
+                    key={reply.id}
+                    post={reply}
+                    user={user}
+                    canModerate={canModerate}
+                    onChange={change}
+                    onDelete={remove}
+                  />
+                ))}
+              </div>
+            )}
 
-          <div className="discussion-replies">
-            {replies.map((reply) => (
-              <Post
-                key={reply.id}
-                post={reply}
-                user={user}
-                canModerate={canModerate}
-                onChange={change}
-                onDelete={remove}
-              />
-            ))}
-          </div>
+            {(offset > 0 || hasMore) && (
+              <div className="discussion-pagination">
+                <button
+                  disabled={offset === 0}
+                  onClick={() =>
+                    setOffset((value) =>
+                      Math.max(0, value - 20)
+                    )
+                  }
+                >
+                  Previous
+                </button>
 
-          <div className="discussion-pagination">
-            <button
-              disabled={offset === 0}
-              onClick={() =>
-                setOffset((value) =>
-                  Math.max(
-                    0,
-                    value - 20
-                  )
-                )
-              }
-            >
-              Previous replies
-            </button>
+                <span>Page {offset / 20 + 1}</span>
 
-            <span>
-              Page {offset / 20 + 1}
-            </span>
-
-            <button
-              disabled={!hasMore}
-              onClick={() =>
-                setOffset(
-                  (value) =>
-                    value + 20
-                )
-              }
-            >
-              Next replies
-            </button>
-          </div>
+                <button
+                  disabled={!hasMore}
+                  onClick={() =>
+                    setOffset((value) => value + 20)
+                  }
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </section>
 
           <PostForm
-            label="Post reply"
+            label="Your reply"
+            submitLabel="Reply"
+            className="discussion-form--reply"
             onSubmit={async (content) => {
               await forumRequest(
                 discussionPath(
@@ -484,6 +499,7 @@ function Thread({
 export default function DiscussionForum({
   lessonId,
 }) {
+  const location = useLocation();
   const {
     user,
     isAuthLoading,
@@ -517,6 +533,21 @@ export default function DiscussionForum({
 
   const [revision, setRevision] =
     useState(0);
+
+  const [isCreating, setIsCreating] =
+    useState(false);
+  const createDialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = createDialogRef.current;
+    if (!dialog) return;
+
+    if (isCreating && !dialog.open) {
+      dialog.showModal();
+    } else if (!isCreating && dialog.open) {
+      dialog.close();
+    }
+  }, [isCreating]);
 
   useEffect(() => {
     if (!user) return;
@@ -646,20 +677,30 @@ export default function DiscussionForum({
           </h2>
 
           <p>
-            Ask questions,
-            share ideas, and
-            learn together.
+            Ask questions, share ideas, and learn together.
           </p>
         </div>
 
-        {user && (
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={loading}
-          >
-            Refresh
-          </button>
+        {user && !threadId && !isCreating && (
+          <div className="discussion-heading-actions">
+            <button
+              className="discussion-button discussion-button--primary"
+              type="button"
+              onClick={() => setIsCreating(true)}
+              disabled={loading}
+            >
+              <span aria-hidden="true">+</span>
+              Start a discussion
+            </button>
+            <button
+              className="discussion-button discussion-button--secondary"
+              type="button"
+              onClick={refresh}
+              disabled={loading}
+            >
+              Refresh
+            </button>
+          </div>
         )}
       </div>
 
@@ -669,7 +710,10 @@ export default function DiscussionForum({
         </p>
       ) : !user ? (
         <p>
-          <Link to="/login-page">
+          <Link
+            to="/login-page"
+            state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+          >
             Log in
           </Link>{" "}
           to join the
@@ -703,61 +747,31 @@ export default function DiscussionForum({
                 canModerate={
                   canModerate
                 }
-                onBack={() =>
-                  select(null)
-                }
+                onBack={() => {
+                  setIsCreating(false);
+                  select(null);
+                }}
                 onUpdate={
                   refresh
                 }
               />
             ) : (
               <>
-                <PostForm
-                  label="Start discussion"
-                  onSubmit={async (
-                    content
-                  ) => {
-                    const result =
-                      await forumRequest(
-                        discussionPath(
-                          lessonId
-                        ),
-                        {
-                          method:
-                            "POST",
-                          body:
-                            JSON.stringify(
-                              {
-                                content,
-                              }
-                            ),
-                        }
-                      );
-
-                    setOffset(0);
-                    refresh();
-
-                    select(
-                      result.data.id
-                    );
-                  }}
-                />
-
                 {!loading &&
                   topics.length ===
                     0 && (
-                    <p>
-                      No discussions
-                      yet. Start
-                      the first
-                      one!
-                    </p>
+                    <div className="discussion-empty-state">
+                      <span className="discussion-empty-state__icon" aria-hidden="true">✦</span>
+                      <h3>No discussions yet</h3>
+                      <p>Start the first conversation about this lesson.</p>
+                    </div>
                   )}
 
                 <div className="discussion-topics">
                   {topics.map(
                     (topic) => (
                       <button
+                        type="button"
                         className="discussion-topic"
                         key={
                           topic.id
@@ -774,6 +788,12 @@ export default function DiscussionForum({
                               topic.author_name
                             }
                           </strong>
+
+                          {topic.author_role === "instructor" && (
+                            <span className="discussion-badge">
+                              Instructor
+                            </span>
+                          )}
 
                           <time
                             dateTime={
@@ -792,7 +812,7 @@ export default function DiscussionForum({
                           )}
 
                           {topic.is_resolved && (
-                            <span className="discussion-badge">
+                            <span className="discussion-badge discussion-badge--resolved">
                               Resolved
                             </span>
                           )}
@@ -804,7 +824,7 @@ export default function DiscussionForum({
                           }
                         </span>
 
-                        <span>
+                        <span className="discussion-topic-footer">
                           {
                             topic.reply_count
                           }{" "}
@@ -821,54 +841,112 @@ export default function DiscussionForum({
                   )}
                 </div>
 
-                <div className="discussion-pagination">
-                  <button
-                    disabled={
-                      loading ||
-                      offset ===
-                        0
-                    }
-                    onClick={() =>
-                      setOffset(
-                        (
-                          value
-                        ) =>
-                          Math.max(
-                            0,
-                            value -
-                              20
-                          )
-                      )
-                    }
-                  >
-                    Previous
-                  </button>
+                {(offset > 0 || hasMore) && (
+                  <div className="discussion-pagination">
+                    <button
+                      disabled={
+                        loading ||
+                        offset ===
+                          0
+                      }
+                      onClick={() =>
+                        setOffset(
+                          (
+                            value
+                          ) =>
+                            Math.max(
+                              0,
+                              value -
+                                20
+                            )
+                        )
+                      }
+                    >
+                      Previous
+                    </button>
 
-                  <span>
-                    Page{" "}
-                    {offset /
-                      20 +
-                      1}
-                  </span>
+                    <span>
+                      Page{" "}
+                      {offset /
+                        20 +
+                        1}
+                    </span>
 
-                  <button
-                    disabled={
-                      loading ||
-                      !hasMore
+                    <button
+                      disabled={
+                        loading ||
+                        !hasMore
+                      }
+                      onClick={() =>
+                        setOffset(
+                          (
+                            value
+                          ) =>
+                            value +
+                            20
+                        )
+                      }
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+
+                <dialog
+                  ref={createDialogRef}
+                  className="discussion-create-dialog"
+                  aria-labelledby="discussion-create-heading"
+                  onCancel={(event) => {
+                    event.preventDefault();
+                    setIsCreating(false);
+                  }}
+                  onClick={(event) => {
+                    if (event.target === event.currentTarget) {
+                      setIsCreating(false);
                     }
-                    onClick={() =>
-                      setOffset(
-                        (
-                          value
-                        ) =>
-                          value +
-                          20
-                      )
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
+                  }}
+                >
+                  <div className="discussion-dialog-heading">
+                    <div>
+                      <h3 id="discussion-create-heading">
+                        Start a discussion
+                      </h3>
+                      <p>
+                        Share a question or idea with everyone following this lesson.
+                      </p>
+                    </div>
+                    <button
+                      className="discussion-dialog-close"
+                      type="button"
+                      aria-label="Close dialog"
+                      onClick={() => setIsCreating(false)}
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <PostForm
+                    label="What would you like to discuss?"
+                    submitLabel="Post discussion"
+                    placeholder="Write your question or idea…"
+                    className="discussion-form--topic"
+                    onCancel={() => setIsCreating(false)}
+                    onSubmit={async (content) => {
+                      const result = await forumRequest(
+                        discussionPath(lessonId),
+                        {
+                          method: "POST",
+                          body: JSON.stringify({ content }),
+                        }
+                      );
+
+                      setOffset(0);
+                      setIsCreating(false);
+                      refresh();
+                      select(result.data.id);
+                    }}
+                  />
+                </dialog>
               </>
             ))}
         </>

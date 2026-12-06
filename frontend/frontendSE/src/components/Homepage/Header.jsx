@@ -32,8 +32,14 @@ export default function Header({ variant = "learner" }) {
   const isInstructor =
     variant === "instructor" ||
     (variant === "learner" && user?.role === "instructor");
-  const isAdmin = variant === "admin";
-  const headerVariant = isInstructor ? "instructor" : variant;
+  const isAdmin =
+    variant === "admin" ||
+    user?.role === "admin";
+  const headerVariant = isInstructor
+    ? "instructor"
+    : isAdmin
+      ? "admin"
+      : variant;
 
   return (
     <header className={`site-header site-header--${headerVariant}`}>
@@ -45,7 +51,9 @@ export default function Header({ variant = "learner" }) {
         >
           ieltstrainer
         </Link>
-        {isAdmin && <span className="site-header__tag">Admin Portal</span>}
+        {variant === "admin" && (
+          <span className="site-header__tag">Admin Portal</span>
+        )}
       </div>
 
       <SearchBar />
@@ -55,6 +63,12 @@ export default function Header({ variant = "learner" }) {
           <Link className="site-header__studio-link" to="/instructor-studio">
             <StudioIcon />
             Instructor Studio
+          </Link>
+        )}
+        {isAdmin && (
+          <Link className="site-header__studio-link" to="/admin-board">
+            <StudioIcon />
+            Admin Dashboard
           </Link>
         )}
         {isInstructor && (

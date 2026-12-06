@@ -10,12 +10,14 @@
 }
 
 .modal-box {
+  min-width: 0;
   background: #fff;
   border-radius: 12px;
   width: min(640px, 100%);
-  max-height: 85vh;
+  max-height: min(85dvh, 900px);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 }
 
@@ -59,24 +61,30 @@
 .modal-field dt {
   color: #6e6e73;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .modal-field dd {
+  min-width: 0;
   margin: 0;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .modal-field pre {
+  max-width: 100%;
   margin: 0;
   background: #f5f5f7;
   padding: 8px;
   border-radius: 6px;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
   font-size: 12px;
 }
 
 .modal-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 20px;
@@ -84,8 +92,27 @@
 }
 
 @media (max-width: 480px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-height: calc(100dvh - var(--site-header-height, 70px));
+    border-radius: 16px 16px 0 0;
+  }
+
+  .modal-header {
+    padding: 14px 16px;
+  }
+
   .modal-field {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .modal-fields {
+    padding: 8px 16px;
   }
 }
