@@ -57,6 +57,7 @@ export default function Lesson() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [assessmentError, setAssessmentError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +65,7 @@ export default function Lesson() {
     async function fetchLesson() {
       setLoading(true);
       setError("");
+      setAssessmentError("");
       setLesson(null);
       setAssessments([]);
       setAttemptHistory({});
@@ -77,52 +79,53 @@ export default function Lesson() {
           courseId,
           lessonId
         );
+        if (cancelled) return;
+        setLesson(lessonContent);
+        setLoading(false);
 
-        // ==========================================================
-        // 2. Fetch assessments
-        // ==========================================================
-        const assessmentResponse = await fetch(
-          getCourseApiUrl("/assessments/"),
-          {
-            method: "GET",
-            credentials: "include",
+        try {
+          // Assessment failures should not prevent access to lesson tabs.
+          const assessmentResponse = await fetch(
+            getCourseApiUrl("/assessments/"),
+            {
+              method: "GET",
+              credentials: "include",
+            }
+          );
+
+          const assessmentResult =
+            await assessmentResponse.json();
+
+          if (!assessmentResponse.ok) {
+            throw new Error(
+              assessmentResult.message ||
+                "Failed to fetch assessments."
+            );
           }
-        );
 
-        const assessmentResult =
-          await assessmentResponse.json();
+          const lessonAssessments =
+            assessmentResult.data.filter(
+              (assessment) =>
+                String(assessment.course_id) ===
+                  String(courseId) &&
+                String(assessment.lesson_id) ===
+                  String(lessonId)
+            );
 
-        if (!assessmentResponse.ok) {
-          throw new Error(
-            assessmentResult.message ||
-              "Failed to fetch assessments."
-          );
-        }
+          const isInstructorView =
+            assessmentResult.view_mode === "instructor";
 
-        // ==========================================================
-        // Find ALL assessments belonging to THIS course + lesson
-        // ==========================================================
-        const lessonAssessments =
-          assessmentResult.data.filter(
-            (assessment) =>
-              String(assessment.course_id) ===
-                String(courseId) &&
-              String(assessment.lesson_id) ===
-                String(lessonId)
-          );
+          if (cancelled) return;
+          setAssessments(lessonAssessments);
+          setInstructorView(isInstructorView);
 
-        // ==========================================================
-        // 3. Fetch ALL attempt history
-        // ==========================================================
-        const isInstructorView =
-          assessmentResult.view_mode === "instructor";
+          if (
+            lessonAssessments.length === 0 ||
+            isInstructorView
+          ) {
+            return;
+          }
 
-        const groupedAttemptHistory = {};
-
-        if (
-          lessonAssessments.length > 0 &&
-          !isInstructorView
-        ) {
           const historyResponse = await fetch(
             getCourseApiUrl(
               "/assessments/attempts/history"
@@ -143,63 +146,36 @@ export default function Lesson() {
             );
           }
 
-          // --------------------------------------------------------
-          // Create an empty array for every assessment
-          // --------------------------------------------------------
+          const groupedAttemptHistory = {};
           for (const assessment of lessonAssessments) {
-            groupedAttemptHistory[
-              String(assessment.id)
-            ] = [];
+            groupedAttemptHistory[String(assessment.id)] = [];
           }
 
-          // --------------------------------------------------------
-          // Put each attempt into its corresponding assessment
-          // --------------------------------------------------------
           for (const attempt of historyResult.data) {
-            const assessmentId = String(
-              attempt.assessment_id
-            );
-
-            if (
-              groupedAttemptHistory[assessmentId]
-            ) {
-              groupedAttemptHistory[
-                assessmentId
-              ].push(attempt);
+            const assessmentId = String(attempt.assessment_id);
+            if (groupedAttemptHistory[assessmentId]) {
+              groupedAttemptHistory[assessmentId].push(attempt);
             }
           }
 
-          // --------------------------------------------------------
-          // Sort attempts:
-          // Attempt #1 -> Attempt #2 -> Attempt #3
-          // --------------------------------------------------------
-          for (
-            const assessmentId of Object.keys(
-              groupedAttemptHistory
-            )
-          ) {
-            groupedAttemptHistory[
-              assessmentId
-            ].sort(
+          for (const attempts of Object.values(groupedAttemptHistory)) {
+            attempts.sort(
               (a, b) =>
                 Number(a.attempt_number) -
                 Number(b.attempt_number)
             );
           }
-        }
 
-        // ==========================================================
-        // 4. Update state
-        // ==========================================================
-        if (!cancelled) {
-          setLesson(lessonContent);
-          setAssessments(lessonAssessments);
-          setAttemptHistory(
-            groupedAttemptHistory
-          );
-          setInstructorView(
-            isInstructorView
-          );
+          if (!cancelled) {
+            setAttemptHistory(groupedAttemptHistory);
+          }
+        } catch (assessmentLoadError) {
+          if (!cancelled) {
+            setAssessmentError(
+              assessmentLoadError.message ||
+                "Could not load this lesson's assessments."
+            );
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -469,6 +445,12 @@ export default function Lesson() {
         ====================================================== */}
         {activeTab === "exercise" && (
           <>
+            {assessmentError && (
+              <p role="alert">
+                {assessmentError}
+              </p>
+            )}
+
             {assessments.length >
             0 ? (
               <div className="lesson-assessments">
@@ -796,13 +778,13 @@ export default function Lesson() {
                 )}
 
               </div>
-            ) : (
+            ) : !assessmentError ? (
               <p>
                 No exercise is
                 available for this
                 lesson.
               </p>
-            )}
+            ) : null}
           </>
         )}
 

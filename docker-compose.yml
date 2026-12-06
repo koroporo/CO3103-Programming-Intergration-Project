@@ -15,5 +15,34 @@ services:
       - postgres_data:/var/lib/postgresql
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d english_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: english_platform_app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: english_platform
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      PORT: 3000
+      JWT_SECRET: local-development-only-change-before-deployment
+      FRONTEND_URL: http://localhost:5173
+    ports:
+      - "3000:3000"
+      - "5173:5173"
+    volumes:
+      - ./backend/uploads:/app/backend/uploads
+
 volumes:
   postgres_data:

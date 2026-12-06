@@ -1,119 +1,247 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../hooks/Authentication/useAuth";
 import CourseCard from "../../components/Homepage/CourseCard";
-import "./HomePage.css";
-import { Link, useNavigate } from "react-router-dom";
 import CourseFilter from "../../components/Homepage/CourseFilter";
+import { getCourses, getEnrolledCourses } from "../../services/courseService";
+import "./HomePage.css";
+
+const COURSE_PAGE_SIZE = 9;
+const SKELETON_COUNT = 6;
+
+function getCourseQueryKey(search, skill, band) {
+  return JSON.stringify([search, skill, band]);
+}
+
+function CourseSkeleton() {
+  return (
+    <div className="course-skeleton" aria-hidden="true">
+      <div className="course-skeleton__cover" />
+      <div className="course-skeleton__line course-skeleton__line--short" />
+      <div className="course-skeleton__line" />
+      <div className="course-skeleton__line course-skeleton__line--medium" />
+    </div>
+  );
+}
 
 export default function HomePage() {
-  const navigate = useNavigate();
-  const [courses, setCourses] = useState([]);
-  const [featuredCourse, setFeaturedCourse] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { user, isAuthLoading } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("search") ?? "";
+  const skill = searchParams.get("skill") ?? "";
+  const band = skill ? (searchParams.get("band") ?? "") : "";
+  const queryKey = getCourseQueryKey(search, skill, band);
+  const [retryCount, setRetryCount] = useState(0);
+  const requestKey = `${queryKey}:${retryCount}`;
+  const [catalog, setCatalog] = useState({ courses: [], total: 0 });
+  const [loadedQuery, setLoadedQuery] = useState(null);
+  const [courseError, setCourseError] = useState(null);
+  const [enrollmentMap, setEnrollmentMap] = useState({});
+  const [enrollmentsLoadedFor, setEnrollmentsLoadedFor] = useState(null);
+  const [enrollmentError, setEnrollmentError] = useState("");
 
-  function handleFilterChange(name, value) {
-    const params = new URLSearchParams();
-    if (value) params.set(name, value);
-    navigate(`/courses?${params.toString()}`);
-  }
+  const isLoading = loadedQuery !== requestKey;
+  const isLearner = user?.role === "learner";
+  const enrollmentInfoReady =
+    !isLearner || enrollmentsLoadedFor === String(user?.id);
 
   useEffect(() => {
-    async function fetchCourses() {
-      try {
-        const response = await fetch("http://localhost:3000/courses");
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch courses");
+    const controller = new AbortController();
+    getCourses({
+      search,
+      skill,
+      band,
+      page: 1,
+      limit: COURSE_PAGE_SIZE,
+      signal: controller.signal,
+    })
+      .then((result) => {
+        setCatalog({ courses: result.courses, total: result.total });
+        setLoadedQuery(requestKey);
+        setCourseError(null);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setCourseError({ queryKey: requestKey, message: error.message });
+          setLoadedQuery(requestKey);
         }
+      });
 
-        const data = await response.json();
-        const courseList = Array.isArray(data) ? data : data.courses;
+    return () => controller.abort();
+  }, [band, requestKey, search, skill]);
 
-        if (!Array.isArray(courseList)) {
-          throw new Error(
-            "The courses response has an unexpected format."
-          );
-        }
-
-        setCourses(courseList);
-        setFeaturedCourse(courseList.find((c) => c.is_featured) ?? courseList[0] ?? null);
-      } catch (err) {
-        setError(err.message || "Something went wrong");
-      } finally {
-        setLoading(false);
-      }
+  useEffect(() => {
+    if (isAuthLoading) return undefined;
+    if (!isLearner || !user?.id) {
+      void Promise.resolve().then(() => {
+        setEnrollmentsLoadedFor(null);
+        setEnrollmentMap({});
+        setEnrollmentError("");
+      });
+      return undefined;
     }
 
-    fetchCourses();
-  }, []);
+    const controller = new AbortController();
+    const userId = String(user.id);
+    getEnrolledCourses(userId, { signal: controller.signal })
+      .then((courses) => {
+        setEnrollmentMap(
+          Object.fromEntries(courses.map((course) => [String(course.id), course])),
+        );
+        setEnrollmentsLoadedFor(userId);
+        setEnrollmentError("");
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setEnrollmentMap({});
+          setEnrollmentsLoadedFor(userId);
+          setEnrollmentError(error.message);
+        }
+      });
 
-  if (loading) {
-    return <p>Loading courses...</p>;
+    return () => controller.abort();
+  }, [isAuthLoading, isLearner, user?.id]);
+
+  const activeFilters = useMemo(() => {
+    const filters = [];
+    if (skill) filters.push({ key: "skill", label: `Skill: ${skill}` });
+    if (band) filters.push({ key: "band", label: `Band: ${band}` });
+    return filters;
+  }, [band, skill]);
+
+  function handleFilterChange(name, value) {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    if (name === "skill" && !value) next.delete("band");
+    next.delete("page");
+    setSearchParams(next);
   }
 
-  if (error) {
-    return (
-      <main className="home-page">
-        <h1>Welcome to IELTS Trainer</h1>
-        <p>Courses are temporarily unavailable. Please try again shortly.</p>
-        <p className="home-page__error">{error}</p>
-      </main>
-    );
+  function clearFilters() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("skill");
+    next.delete("band");
+    next.delete("page");
+    setSearchParams(next);
   }
+
+  const visibleError =
+    courseError?.queryKey === requestKey ? courseError.message : "";
 
   return (
-    <div className="home-page">
-      {featuredCourse && (
-        <a
-          className="featured-course"
-          href={`/courses/${featuredCourse.id}`}
-          aria-label={`View course: ${featuredCourse.title}`}
-        >
-          <img
-            className="featured-course__image"
-            src={featuredCourse.thumbnail_url}
-            alt=""
-          />
+    <main className="home-page">
 
-          <div className="featured-course__details">
-            <h1>{featuredCourse.title}</h1>
 
-            <div className="featured-course__instructor">
-              <img src="/course-assets/instructor-avatar.svg" alt="" />
-            <span>
-              {featuredCourse.instructor ?? featuredCourse.instructor_id}
-              </span>
-            </div>
+      <section
+        className="home-catalog"
+        id="recommended-courses"
+        aria-labelledby="catalog-title"
+        aria-busy={isLoading}
+      >
+        <div className="home-catalog__heading">
+          <div>
+            <h2 id="catalog-title">
+              {search ? `Courses matching “${search}”` : "Recommended courses"}
+            </h2>
+            <p className="home-catalog__description">
+              Explore courses by IELTS skill and target band.
+            </p>
           </div>
-        </a>
-      )}
-      
-      <section aria-label="Filter courses">
-        <CourseFilter skill="" band="" onChange={handleFilterChange} />
-      </section>
+         
+        </div>
 
-      <section className="course-grid" aria-label="IELTS courses">
-        {courses.map((course) => (
-          <Link
-            key={course.id}
-            to={`/courses/${course.id}`}
-            className="course-card-link"
-            aria-label={`View course: ${course.title}`}
-          >
-            <CourseCard
-              id={course.id}
-              thumbnail={course.thumbnail_url}
-              title={course.title}
-              instructor={course.instructor ?? course.instructor_id}
-            />
-          </Link>
-        ))}
-      </section>
+        
+          <CourseFilter skill={skill} band={band} onChange={handleFilterChange} />
 
-      {courses.length === 0 && (
-        <p>No courses are available yet. Please check back soon.</p>
-      )}
-    </div>
+        <div className="home-results-summary" aria-live="polite">
+          <p>
+            {isLoading
+              ? "Updating courses…"
+              : `${catalog.total} ${catalog.total === 1 ? "course" : "courses"} found`}
+          </p>
+          {activeFilters.length > 0 && (
+            <div className="home-active-filters" aria-label="Active filters">
+              {activeFilters.map((filter) => (
+                <button
+                  className="home-filter-chip"
+                  key={filter.key}
+                  onClick={() => handleFilterChange(filter.key, "")}
+                  type="button"
+                  aria-label={`Remove ${filter.label} filter`}
+                >
+                  {filter.label} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button className="home-clear-filters" onClick={clearFilters} type="button">
+                Clear filters
+              </button>
+            </div>
+          )}
+        </div>
+
+        {visibleError && (
+          <div className="home-state home-state--error" role="alert">
+            <h3>We couldn’t load courses</h3>
+            <p>{visibleError}</p>
+            <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {isLoading && catalog.courses.length === 0 && (
+          <div className="course-grid" aria-label="Loading courses">
+            {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+              <CourseSkeleton key={index} />
+            ))}
+          </div>
+        )}
+
+        {!visibleError && !isLoading && catalog.courses.length === 0 && (
+          <div className="home-state home-state--empty">
+            <h3>No matching courses</h3>
+            <p>
+              {activeFilters.length
+                ? "Try changing or clearing your filters to see more courses."
+                : "There are no courses available right now. Please check back soon."}
+            </p>
+            {activeFilters.length > 0 && (
+              <button type="button" onClick={clearFilters}>Clear filters</button>
+            )}
+          </div>
+        )}
+
+        {!visibleError && catalog.courses.length > 0 && (
+          <section className="course-grid" aria-label="Recommended IELTS courses">
+            {catalog.courses.map((course) => (
+              <CourseCard
+                key={course.id}
+                course={course}
+                enrollment={
+                  isLearner && enrollmentInfoReady
+                    ? enrollmentMap[String(course.id)]
+                    : undefined
+                }
+              />
+            ))}
+          </section>
+        )}
+
+        {enrollmentError && (
+          <p className="home-enrollment-note" role="status">
+            Course progress is temporarily unavailable. Course pages are still accessible.
+          </p>
+        )}
+        {catalog.total > COURSE_PAGE_SIZE && (
+          <div className="home-catalog__footer">
+            <span>Showing {catalog.courses.length} of {catalog.total} courses</span>
+            <Link to={`/courses${searchParams.size ? `?${searchParams.toString()}` : ""}`}>
+              See all {catalog.total} courses
+            </Link>
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

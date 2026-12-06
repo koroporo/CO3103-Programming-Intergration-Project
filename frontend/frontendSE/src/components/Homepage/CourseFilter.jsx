@@ -7,33 +7,39 @@ function capitalize(text) {
 
 export default function CourseFilter({ skill, band, onChange }) {
   return (
-    <div>
-      <select
-        aria-label="Filter by skill"
-        value={skill}
-        onChange={(event) => onChange('skill', event.target.value)}
-      >
-        <option value="">All skills</option>
-        {SKILLS.map((item) => (
-          <option key={item} value={item}>
-            {capitalize(item)}
-          </option>
-        ))}
-      </select>
+    <div className="course-filter">
+      <label className="course-filter__field">
+        <span>Skill</span>
+        <select
+          aria-label="Filter by skill"
+          value={skill}
+          onChange={(event) => onChange('skill', event.target.value)}
+        >
+          <option value="">All skills</option>
+          {SKILLS.map((item) => (
+            <option key={item} value={item}>
+              {capitalize(item)}
+            </option>
+          ))}
+        </select>
+      </label>
 
-      <select
-        aria-label="Filter by band"
-        value={band}
-        disabled={!skill}
-        onChange={(event) => onChange('band', event.target.value)}
-      >
-        <option value="">All bands</option>
-        {BANDS.map((item) => (
-          <option key={item} value={item}>
-            Band {item}
-          </option>
-        ))}
-      </select>
+      <label className="course-filter__field">
+        <span>Band level</span>
+        <select
+          aria-label="Filter by band"
+          value={band}
+          disabled={!skill}
+          onChange={(event) => onChange('band', event.target.value)}
+        >
+          <option value="">All bands</option>
+          {BANDS.map((item) => (
+            <option key={item} value={item}>
+              Band {item}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

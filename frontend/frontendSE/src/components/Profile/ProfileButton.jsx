@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/authServices/logout";
 import { useAuth } from "../../hooks/Authentication/useAuth";
@@ -9,9 +9,33 @@ export default function ProfileButton() {
   const [isOpen, setIsOpen] = useState(false);
   const { user, logoutUser } = useAuth();
   const navigate = useNavigate();
+  const profileRef = useRef(null);
+  const triggerRef = useRef(null);
 
   const name = user?.full_name || "User";
   const role = user?.role || "Unknown";
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function handlePointerDown(event) {
+      if (!profileRef.current?.contains(event.target)) setIsOpen(false);
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
 
   function handleMyAccount() {
     setIsOpen(false);
@@ -37,8 +61,7 @@ export default function ProfileButton() {
     setIsOpen(false);
     navigate("/apply-instructor");
   }
-  function handleMyCourses()
-  {
+  function handleMyCourses() {
     setIsOpen(false);
     navigate("/my-courses");
   }
@@ -53,84 +76,91 @@ export default function ProfileButton() {
       console.error("Logout error:", error);
     }
   }
-    function handleInstructor()
-    {
-        navigate("/instructor-studio");
-        setIsOpen(false);
-    }
-
   // Avoid rendering the profile menu for an unauthenticated user.
   if (!user) {
     return null;
   }
 
   return (
-    <div className="profile-container">
+    <div className="profile-container" ref={profileRef}>
       <button
+        ref={triggerRef}
         className="profile-button-trigger"
         onClick={() => setIsOpen((previous) => !previous)}
         aria-expanded={isOpen}
-        aria-haspopup="true"
+        aria-controls="profile-menu"
         aria-label={`Profile menu for ${name}, role ${role}`}
+        type="button"
       >
         <img
           src={myAvatar}
           alt="User Avatar"
           className="profile-avatar"
         />
-        <span className="arrow-down">▼</span>
       </button>
 
       {isOpen && (
-        <div className="profile-menu">
-          <div className="profile-info">
-            <strong>{name}</strong>
+        <>
+          <button
+            className="profile-menu-backdrop"
+            type="button"
+            onClick={() => setIsOpen(false)}
+            aria-label="Close account menu"
+            tabIndex={-1}
+          />
+          <div
+            className="profile-menu"
+            id="profile-menu"
+            role="region"
+            aria-label="Account options"
+          >
+            <div className="profile-info">
+              <strong>{name}</strong>
+              <span className="profile-meta">{role}</span>
+            </div>
 
-            <div className="profile-meta">
-              <span>Role: {role}</span>
+            <nav className="menu-links" aria-label="Account navigation">
+              <span className="menu-group-label">Your account</span>
+              <button onClick={handleMyAccount} type="button">My Account</button>
+              {role === "learner" && (
+                <>
+                  <button onClick={handleMyCourses} type="button">My courses</button>
+                  <button onClick={handleHistory} type="button">Learning history</button>
+                </>
+              )}
+              <button onClick={handleNotifications} type="button">Notifications</button>
+
+              {role === "learner" && (
+                <>
+                  <span className="menu-group-label">More</span>
+                  <button onClick={applyInstructor} type="button">Apply as instructor</button>
+                </>
+              )}
+
+              {role === "admin" && (
+                <button onClick={handleAdmin} type="button">Admin dashboard</button>
+              )}
+
+              {role === "instructor" && (
+                <button
+                  onClick={() => {
+                    setIsOpen(false);
+                    navigate("/instructor-studio");
+                  }}
+                  type="button"
+                >
+                  Instructor Studio
+                </button>
+              )}
+            </nav>
+
+            <div className="profile-menu__account-actions">
+              <button className="logout-btn" onClick={handleLogout} type="button">
+             Sign out
+              </button>
             </div>
           </div>
-
-          {/* <hr className="menu-divider" />
-                        {user.role === "instructor" && (
-                            <button onClick={handleInstructor}>Instructor Studio</button>
-                        )} */}
-
-          <div className="menu-links">
-            <button onClick={handleMyAccount}>My Account</button>
-            <button onClick={handleHistory}>History</button>
-            <button onClick={handleNotifications}>Notifications</button>
-
-            {role === "learner" && (
-              <button onClick={applyInstructor}>
-                Apply to be instructor
-              </button>
-            )}
-
-            {role === "admin" && (
-              <button onClick={handleAdmin}>
-                Admin Dashboard
-              </button>
-            )}
-
-            {role === "instructor" && (
-              <button
-                onClick={() => {
-                  setIsOpen(false);
-                  navigate("/instructor-studio");
-                }}
-              >
-                Instructor Dashboard
-              </button>
-            )}
-
-            <hr className="menu-divider" />
-
-            <button className="logout-btn" onClick={handleLogout}>
-              Logout
-            </button>
-          </div>
-        </div>
+        </>
       )}
     </div>
   );

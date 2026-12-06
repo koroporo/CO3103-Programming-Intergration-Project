@@ -83,16 +83,15 @@ export default function AppRoutes() {
           path="/course-manager/:courseId/lesson/:lessonId/quiz/create"
           element={<AssessmentBuilder />}
         />
+        <Route
+          path="/instructor/assignment-attempts/:attemptId"
+          element={<AssignmentGrading />}
+        />
       </Route>
 
       <Route element={<SiteLayout variant="admin" />}>
         <Route path="/admin-board" element={<AdminLayout />} />
       </Route>
-
-<Route
-    path="/instructor/assignment-attempts/:attemptId"
-    element={<AssignmentGrading></AssignmentGrading>}
-/>
 
     </Routes>
   );

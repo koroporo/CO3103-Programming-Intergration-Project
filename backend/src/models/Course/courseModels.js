@@ -49,9 +49,32 @@ async function searchPublishedCourses({
           courses.slug,
           courses.description,
           courses.thumbnail_url,
+          courses.is_featured,
           categories.name AS category_name,
           accounts.full_name AS instructor_name,
-          selected_skill.initial_band::float8 AS band
+          selected_skill.initial_band::float8 AS band,
+          (
+            SELECT COUNT(*)::int
+            FROM chapters
+            JOIN lessons ON lessons.chapter_id = chapters.id
+            WHERE chapters.course_id = courses.id
+          ) AS lesson_count,
+          COALESCE(
+            (
+              SELECT json_agg(
+                json_build_object(
+                  'name', skills.name,
+                  'code', skills.code,
+                  'band', course_skills.initial_band
+                )
+                ORDER BY skills.name
+              )
+              FROM course_skills
+              JOIN skills ON skills.id = course_skills.skill_id
+              WHERE course_skills.course_id = courses.id
+            ),
+            '[]'::json
+          ) AS course_skills
         ${FROM_AND_FILTERS}
         ORDER BY
           courses.is_featured DESC,
@@ -791,7 +814,31 @@ async function findCoursesByUserId(userId) {
       enrollments.enrolled_at,
       enrollments.last_accessed_at,
       enrollments.withdrawn_at,
-      enrollments.completed_at
+      enrollments.completed_at,
+      (
+        SELECT COUNT(*)::int
+        FROM chapters
+        JOIN lessons ON lessons.chapter_id = chapters.id
+        WHERE chapters.course_id = courses.id
+      ) AS lesson_count,
+      (
+        SELECT COUNT(*)::int
+        FROM lesson_progress
+        WHERE lesson_progress.enrollment_id = enrollments.id
+          AND lesson_progress.status = 'completed'
+      ) AS completed_lessons,
+      (
+        SELECT lessons.title
+        FROM chapters
+        JOIN lessons ON lessons.chapter_id = chapters.id
+        LEFT JOIN lesson_progress
+          ON lesson_progress.lesson_id = lessons.id
+          AND lesson_progress.enrollment_id = enrollments.id
+        WHERE chapters.course_id = courses.id
+          AND COALESCE(lesson_progress.status, '') <> 'completed'
+        ORDER BY chapters.position, lessons.position
+        LIMIT 1
+      ) AS next_lesson_title
     FROM enrollments
     JOIN courses ON courses.id = enrollments.course_id
     WHERE enrollments.learner_id = $1

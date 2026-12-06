@@ -1,5 +1,18 @@
 sudo 
 
+## Run the application with Docker
+
+From the project root, start the database, backend, and frontend with:
+
+```bash
+docker compose up --build
+```
+
+Open the frontend at <http://localhost:5173>. The backend API is available at
+<http://localhost:3000>. Uploaded files remain in `backend/uploads` on the host.
+This setup uses development servers and a local-only JWT secret; replace the
+secret and configure other production settings before deployment.
+
 ## setup backend (phải ở folder backend)
 
 cd backend

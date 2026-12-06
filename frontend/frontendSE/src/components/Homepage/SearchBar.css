@@ -3,7 +3,7 @@
   align-items: center;
   min-width: 0;
   max-width: 934px;
-  height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid rgba(0, 0, 0, 0.13);
   border-radius: 20px;
@@ -31,8 +31,17 @@
 }
 
 .search-bar input::placeholder {
-  color: #111;
+  color: #536174;
   opacity: 1;
+}
+
+.search-bar:focus-within {
+  border-color: #9f423e;
+  outline: 3px solid rgb(159 66 62 / 18%);
+}
+
+.search-bar input:focus-visible {
+  outline: none;
 }
 
 .search-bar input::-webkit-search-cancel-button {
