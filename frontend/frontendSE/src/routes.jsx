@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import MyAccount from "./pages/ProfilePage/MyAccount";
 import History from "./pages/ProfilePage/History";
@@ -18,12 +18,9 @@ import Course from "./pages/CoursePage/Course";
 import Lesson from "./pages/LessonPage/Lesson"; 
 import AdminLayout from "./pages/Admin/AdminLayout";
 import InstructorStudio from "./pages/Instructor/InstructorStudio";
-import QuizManager from "./pages/Instructor/QuizManager";
 import AssessmentPage from "./pages/AssessmentPage";
 import Dashboard from "./pages/Instructor/Dashboard";
 //import Course_1 from "./pages/Courses/Course_1";
-import QuizBuilder from "./pages/Quizzes/QuizBuilder/QuizBuilder";
-import QuizEditor from "./pages/Quizzes/QuizEditor/QuizEditor";
 import CourseGeneralInfo from "./pages/Instructor/CourseGeneralInfo";
 import CourseManager from "./pages/Instructor/CourseManager";
 import CourseEdit from "./pages/Instructor/CourseEdit";
@@ -71,10 +68,10 @@ export default function AppRoutes() {
 
       <Route element={<SiteLayout variant="instructor" />}>
         <Route path="/instructor-studio" element={<InstructorStudio />} />
-        <Route path="/quiz-manager" element={<QuizManager />} />
+        <Route path="/quiz-manager" element={<Navigate to="/instructor-studio" replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/quiz-builder" element={<QuizBuilder />} />
-        <Route path="/quiz-editor/:quizId" element={<QuizEditor />} />
+        <Route path="/quiz-builder" element={<Navigate to="/instructor-studio" replace />} />
+        <Route path="/quiz-editor/:quizId" element={<Navigate to="/instructor-studio" replace />} />
         <Route path="/general-Info" element={<CourseGeneralInfo />} />
         <Route path="/course-manager/:courseId" element={<CourseManager />} />
         <Route path="/course/:courseId/edit" element={<CourseEdit />} />

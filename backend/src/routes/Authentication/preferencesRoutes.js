@@ -43,7 +43,7 @@ router.put("/", authenticate, async (req, res) => {
     console.error("Saving preferences failed:", error);
 
     return res.status(500).json({
-      message: "Internal server error",
+      message: "Could not save your learning preferences. Please try again.",
     });
   }
 });

@@ -285,21 +285,10 @@ const handlePublishCourse = async () => {
 
                 <div className="course-meta-row">
                   <div className="meta-left">
-                    {currentCourse.status && (
-                      <span className="duration-text">
-                        <strong>Status:</strong> {currentCourse.status}
-                      </span>
-                    )}
-
                     <div className="badges-group">
                       {currentCourse.category_name && (
                         <span className="badge badge-category">
                           {currentCourse.category_name}
-                        </span>
-                      )}
-                      {currentCourse.status && (
-                        <span className="badge badge-enrolled">
-                          {currentCourse.status}
                         </span>
                       )}
                     </div>
@@ -429,7 +418,11 @@ const handlePublishCourse = async () => {
             />
           </section>
         ) : (
-          <CourseManagerMaterial />
+          <CourseManagerMaterial
+            courseId={courseId}
+            chapters={chapters}
+            lessons={lessons}
+          />
         )}
       </main>
     </div>

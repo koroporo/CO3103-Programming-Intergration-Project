@@ -32,6 +32,7 @@ import {
   reorderChapter,
   reorderLesson,
 } from "../../services/instructorCourseManagerService";
+import { getAvailableAssessments } from "../../services/assessmentService";
 
 function SortableSyllabusItem({
   id,
@@ -158,6 +159,7 @@ export default function CourseManagerSyllabus({
   const [announcement, setAnnouncement] = useState("");
   const [openMenuId, setOpenMenuId] = useState(null);
   const [undoToast, setUndoToast] = useState(null);
+  const [lessonAssessments, setLessonAssessments] = useState([]);
   const [reordering, setReordering] = useState(false);
   const [optimisticSyllabus, setOptimisticSyllabus] = useState(null);
   const optimisticOrderIsCurrent =
@@ -177,6 +179,30 @@ export default function CourseManagerSyllabus({
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getAvailableAssessments()
+      .then((assessments) => {
+        if (cancelled) return;
+        setLessonAssessments(
+          Array.isArray(assessments)
+            ? assessments.filter(
+                (assessment) =>
+                  String(assessment.course_id) === String(courseId),
+              )
+            : [],
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setLessonAssessments([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [courseId]);
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
@@ -633,6 +659,18 @@ const handlePublishLesson = async (lessonId, currentStatus) => {
                   Create quiz
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    navigate(
+                      `/course-manager/${courseId}/lesson/${item.id}/quiz/create?type=writing`,
+                    );
+                  }}
+                >
+                  Create writing assignment
+                </button>
+                <button
   type="button"
   role="menuitem"
   disabled={publishingLessonId === item.id}
@@ -893,6 +931,31 @@ const handlePublishLesson = async (lessonId, currentStatus) => {
                             {lesson.description ||
                               "No description available."}
                           </p> */}
+
+                        {lessonAssessments.filter(
+                          (assessment) =>
+                            String(assessment.lesson_id) === String(lesson.id),
+                        ).length > 0 && (
+                          <div className="lesson-assessment-summary" aria-label="Assessments attached to this lesson">
+                            {lessonAssessments
+                              .filter(
+                                (assessment) =>
+                                  String(assessment.lesson_id) === String(lesson.id),
+                              )
+                              .map((assessment) => (
+                                <span
+                                  className={`lesson-assessment-badge lesson-assessment-badge--${assessment.purpose}`}
+                                  key={assessment.id}
+                                  title={`${assessment.title} · ${assessment.question_count} questions`}
+                                >
+                                  {assessment.purpose === "assignment"
+                                    ? "Writing"
+                                    : "Quiz"}{" "}
+                                  · {assessment.question_count}
+                                </span>
+                              ))}
+                          </div>
+                        )}
 
                         <span className="duration-text">
                           {lesson.status === "published" ? (

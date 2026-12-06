@@ -275,5 +275,8 @@ test("audit failure returns a sanitized error rather than a success response", a
   t.mock.method(console, "error", () => {});
   const result = await request("POST", "/post", { course_id: "20" });
   assert.equal(result.status, 500);
-  assert.deepEqual(result.body, { message: "Internal server error" });
+  assert.deepEqual(result.body, {
+    message:
+      "The server could not complete this request. Please try again. If the problem continues, contact support.",
+  });
 });

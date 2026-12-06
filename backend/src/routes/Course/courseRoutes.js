@@ -156,6 +156,27 @@ router.patch(
   upload.single("material"),
   courseController.updateLessonMaterial
 );
+router.patch(
+  "/lesson/:lessonId/material/:materialId/details",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
+  courseController.updateLessonMaterialDetails,
+);
+router.delete(
+  "/lesson/:lessonId/material/:materialId",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
+  courseController.deleteLessonMaterial,
+);
+router.patch(
+  "/lesson/:lessonId/material/:materialId/position",
+  authenticate,
+  authorizeRoles("instructor"),
+  courseController.authorizeLessonOwner,
+  courseController.updateLessonMaterialPosition,
+);
 
 // GET one course: GET /api/courses/details/:id
 router.get("/details/:id", async (req, res) => {

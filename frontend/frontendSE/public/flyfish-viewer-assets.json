@@ -26,7 +26,7 @@
     {
       "rendererId": "pdf",
       "id": "pdf-worker",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\pdf\\pdf.worker.mjs",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/pdf/pdf.worker.mjs",
       "copied": true,
       "sourcePackage": "pdfjs-dist",
       "sourceVersion": "5.4.624"
@@ -34,7 +34,7 @@
     {
       "rendererId": "pdf",
       "id": "pdf-cmaps",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\pdf\\cmaps",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/pdf/cmaps",
       "copied": true,
       "sourcePackage": "pdfjs-dist",
       "sourceVersion": "5.4.624"
@@ -42,7 +42,7 @@
     {
       "rendererId": "pdf",
       "id": "pdf-wasm",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\pdf\\wasm",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/pdf/wasm",
       "copied": true,
       "sourcePackage": "pdfjs-dist",
       "sourceVersion": "5.4.624"
@@ -50,7 +50,7 @@
     {
       "rendererId": "pdf",
       "id": "pdf-standard-fonts",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\pdf\\standard_fonts",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/pdf/standard_fonts",
       "copied": true,
       "sourcePackage": "pdfjs-dist",
       "sourceVersion": "5.4.624"
@@ -58,20 +58,20 @@
     {
       "rendererId": "pdf",
       "id": "pdf-cjk-font-fallback",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\pdf\\fonts",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/pdf/fonts",
       "copied": true,
       "required": true
     },
     {
       "rendererId": "office-presentation",
       "id": "pptx-worker",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\pptx\\pptx.worker.js",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/pptx/pptx.worker.js",
       "copied": true
     },
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-module",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\dist\\pptjs.mjs",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/dist/pptjs.mjs",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -79,7 +79,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-worker",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\dist\\pptjs.worker.js",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/dist/pptjs.worker.js",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -87,7 +87,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-runtime-dist",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\dist",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/dist",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -95,7 +95,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-runtime-manifest",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\dist\\manifest.json",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/dist/manifest.json",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -103,7 +103,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-runtime-package",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\package.json",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/package.json",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -111,7 +111,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-runtime-license",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\LICENSE",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/LICENSE",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -119,7 +119,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-runtime-notice",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\NOTICE.md",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/NOTICE.md",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -127,7 +127,7 @@
     {
       "rendererId": "office-presentation-binary",
       "id": "ppt-runtime-readme",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\ppt\\README.md",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/ppt/README.md",
       "copied": true,
       "sourcePackage": "@file-viewer/ppt",
       "sourceVersion": "1.0.2"
@@ -135,19 +135,19 @@
     {
       "rendererId": "office-word-openxml",
       "id": "docx-worker",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\docx\\docx.worker.js",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/docx/docx.worker.js",
       "copied": true
     },
     {
       "rendererId": "office-word-openxml",
       "id": "docx-worker-jszip",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\docx\\jszip.min.js",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/docx/jszip.min.js",
       "copied": true
     },
     {
       "rendererId": "spreadsheet-openxml",
       "id": "spreadsheet-worker",
-      "to": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\CodePlace\\Fullstack_Project\\SEIntergratedProject\\CO3103-Programming-Intergration-Project\\frontend\\frontendSE\\public\\vendor\\xlsx\\sheet.worker.js",
+      "to": "/home/antinitonny/Documents/261/CO3103/frontend/frontendSE/public/vendor/xlsx/sheet.worker.js",
       "copied": true,
       "sourcePackage": "@file-viewer/renderer-spreadsheet",
       "sourceVersion": "3.3.7"

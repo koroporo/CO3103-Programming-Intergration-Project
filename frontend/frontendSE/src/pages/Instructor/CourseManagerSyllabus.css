@@ -362,10 +362,34 @@
     color: #475569;
 }
 
+.lesson-assessment-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.lesson-assessment-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.lesson-assessment-badge--assignment {
+    background: #f5f3ff;
+    color: #6d28d9;
+}
+
 .syllabus-undo-toast {
     position: fixed;
     z-index: 1100;
-    right: 24px;
+    left: 50%;
     bottom: 24px;
     display: flex;
     align-items: center;
@@ -378,6 +402,7 @@
     color: #fff;
     box-shadow: 0 12px 30px rgba(15, 23, 42, 0.24);
     font-size: 14px;
+    transform: translateX(-50%);
 }
 
 .syllabus-undo-toast button {
@@ -665,6 +690,7 @@
         bottom: 12px;
         left: 12px;
         justify-content: space-between;
+        transform: none;
     }
 }
 

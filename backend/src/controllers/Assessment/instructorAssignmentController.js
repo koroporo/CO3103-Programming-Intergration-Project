@@ -1,14 +1,12 @@
 
 const service = require("../../services/Assessment/instructorAssignmentService");
 
-function handleError(res, error) {
+function handleError(res, error, fallbackMessage) {
   console.error("Instructor assignment error:", error);
+  const isClientError = error.statusCode >= 400 && error.statusCode < 500;
 
-  return res.status(error.statusCode || 500).json({
-    message:
-      error.statusCode
-        ? error.message
-        : "Internal server error"
+  return res.status(isClientError ? error.statusCode : 500).json({
+    message: isClientError ? error.message : fallbackMessage,
   });
 }
 
@@ -28,7 +26,11 @@ async function listSubmissions(req, res) {
       data: result
     });
   } catch (error) {
-    return handleError(res, error);
+    return handleError(
+      res,
+      error,
+      "Could not load submissions for this course. Please try again.",
+    );
   }
 }
 
@@ -47,7 +49,11 @@ async function getSubmission(req, res) {
       data: result
     });
   } catch (error) {
-    return handleError(res, error);
+    return handleError(
+      res,
+      error,
+      "Could not load this submission. Please try again.",
+    );
   }
 }
 
@@ -68,7 +74,11 @@ async function gradeSubmission(req, res) {
       data: result
     });
   } catch (error) {
-    return handleError(res, error);
+    return handleError(
+      res,
+      error,
+      "Could not grade this assignment. Please try again.",
+    );
   }
 }
 
@@ -88,7 +98,7 @@ const listAllSubmissions = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-     message: error.message,
+      message: "Could not load instructor submissions. Please try again.",
     });
   }
 };

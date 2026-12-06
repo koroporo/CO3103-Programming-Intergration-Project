@@ -108,3 +108,12 @@
   margin-top: 16px;
   font-weight: 600;
 }
+
+.quiz-question-explanation {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid #64748b;
+  background: #f8fafc;
+  color: #334155;
+  line-height: 1.5;
+}

@@ -2,13 +2,14 @@ const roleApplicationServices = require(
     "../../services/InstructorApplication/roleApplicationServices"
 );
 
-function sendError(res, error) {
-    console.error(error);
+function sendError(res, error, fallbackMessage) {
+    console.error("Instructor application request failed:", error);
+    const isClientError = error.statusCode >= 400 && error.statusCode < 500;
 
-    return res.status(error.statusCode || 500).json({
-        message: error.statusCode
+    return res.status(isClientError ? error.statusCode : 500).json({
+        message: isClientError
             ? error.message
-            : "Internal server error"
+            : fallbackMessage
     });
 }
 async function submitInstructorApplication(req, res) {
@@ -32,7 +33,11 @@ async function submitInstructorApplication(req, res) {
             application
         });
     } catch (error) {
-        return sendError(res, error);
+        return sendError(
+            res,
+            error,
+            "Could not submit your instructor application. Please try again.",
+        );
     }
 }
 
@@ -43,7 +48,11 @@ async function listApplications(req, res) {
 
         return res.json({ applications });
     } catch (error) {
-        return sendError(res, error);
+        return sendError(
+            res,
+            error,
+            "Could not load instructor applications. Please try again.",
+        );
     }
 }
 
@@ -61,7 +70,11 @@ async function reviewApplication(req, res) {
             application
         });
     } catch (error) {
-        return sendError(res, error);
+        return sendError(
+            res,
+            error,
+            "Could not review this instructor application. Please try again.",
+        );
     }
 }
 

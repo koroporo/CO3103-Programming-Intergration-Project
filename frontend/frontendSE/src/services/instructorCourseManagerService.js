@@ -347,6 +347,111 @@ export async function addLessonMaterial(
   );
 }
 
+export async function getLessonMaterials(
+  lessonId,
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  const response = await requestJson(
+    `/courses/lesson/${lessonId}/materials`,
+    { credentials: "include", signal },
+    fetchImpl,
+    baseUrl,
+    "Could not load lesson materials",
+  );
+  if (!Array.isArray(response.data)) {
+    throw new Error("The lesson materials response is invalid.");
+  }
+  return response.data;
+}
+
+export async function addLessonMaterialLink(
+  lessonId,
+  { title, resource_url, text_content, position },
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  return requestJson(
+    "/courses/material/post",
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lesson_id: lessonId,
+        title: title.trim(),
+        material_type: "text",
+        resource_url: resource_url.trim(),
+        text_content: text_content.trim(),
+        position: Number(position),
+        is_required: false,
+      }),
+      signal,
+    },
+    fetchImpl,
+    baseUrl,
+    "Could not add lesson link",
+  );
+}
+
+export async function updateLessonMaterialLink(
+  lessonId,
+  materialId,
+  { title, resource_url, text_content },
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  return requestJson(
+    `/courses/lesson/${lessonId}/material/${materialId}/details`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: title.trim(),
+        resource_url: resource_url.trim(),
+        text_content: text_content.trim(),
+      }),
+      signal,
+    },
+    fetchImpl,
+    baseUrl,
+    "Could not update lesson link",
+  );
+}
+
+export async function deleteLessonMaterial(
+  lessonId,
+  materialId,
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  return requestJson(
+    `/courses/lesson/${lessonId}/material/${materialId}`,
+    { method: "DELETE", credentials: "include", signal },
+    fetchImpl,
+    baseUrl,
+    "Could not delete lesson material",
+  );
+}
+
+export async function reorderLessonMaterial(
+  lessonId,
+  materialId,
+  position,
+  { signal, fetchImpl = fetch, baseUrl = API_BASE_URL } = {},
+) {
+  return requestJson(
+    `/courses/lesson/${lessonId}/material/${materialId}/position`,
+    {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ position: Number(position) }),
+      signal,
+    },
+    fetchImpl,
+    baseUrl,
+    "Could not reorder lesson material",
+  );
+}
+
 export async function updateLessonMaterial(
   lessonId,
   materialId,

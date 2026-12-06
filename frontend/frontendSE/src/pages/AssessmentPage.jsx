@@ -308,6 +308,11 @@ function AssessmentPage() {
                   ? 'Correct'
                   : `Incorrect${question.selected_option_id ? '' : ' — unanswered'}. Correct answer: ${question.correct_option_text}`}
               </p>
+              {question.explanation && (
+                <p className="answer-explanation">
+                  <strong>Explanation:</strong> {question.explanation}
+                </p>
+              )}
             </article>
           ))}
         </div>

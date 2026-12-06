@@ -226,6 +226,11 @@ export default function QuizResult() {
                   question.max_points,
                 ).toFixed(2)}
               </div>
+              {question.explanation && (
+                <p className="quiz-question-explanation">
+                  <strong>Explanation:</strong> {question.explanation}
+                </p>
+              )}
 
             </div>
           ),

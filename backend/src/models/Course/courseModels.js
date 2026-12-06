@@ -656,6 +656,98 @@ async function reorderLessonPosition(lessonId, chapterId, position) {
   }
 }
 
+async function updateLessonMaterialDetails(
+  lessonId,
+  materialId,
+  data,
+  instructorId,
+) {
+  const result = await pool.query(
+    `UPDATE lesson_materials
+     SET title = $3,
+         resource_url = $4,
+         text_content = $5
+     WHERE id = $1
+       AND lesson_id = $2
+       AND material_type = 'text'
+       AND EXISTS (
+         SELECT 1
+         FROM lessons
+         JOIN chapters ON chapters.id = lessons.chapter_id
+         JOIN courses ON courses.id = chapters.course_id
+         WHERE lessons.id = $2 AND courses.instructor_id = $6
+       )
+     RETURNING *`,
+    [materialId, lessonId, data.title, data.resource_url, data.text_content, instructorId],
+  );
+  return result.rows[0];
+}
+
+async function deleteLessonMaterial(lessonId, materialId, instructorId) {
+  const result = await pool.query(
+    `DELETE FROM lesson_materials
+     WHERE id = $1
+       AND lesson_id = $2
+       AND EXISTS (
+         SELECT 1
+         FROM lessons
+         JOIN chapters ON chapters.id = lessons.chapter_id
+         JOIN courses ON courses.id = chapters.course_id
+         WHERE lessons.id = $2 AND courses.instructor_id = $3
+       )
+     RETURNING *`,
+    [materialId, lessonId, instructorId],
+  );
+  return result.rows[0];
+}
+
+async function reorderLessonMaterialPosition(
+  lessonId,
+  materialId,
+  position,
+  instructorId,
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    const lesson = await client.query(
+      `SELECT lessons.id
+       FROM lessons
+       JOIN chapters ON chapters.id = lessons.chapter_id
+       JOIN courses ON courses.id = chapters.course_id
+       WHERE lessons.id = $1 AND courses.instructor_id = $2
+       FOR UPDATE OF lessons`,
+      [lessonId, instructorId],
+    );
+    if (!lesson.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    const material = await reorderItems(
+      client,
+      "lesson_materials",
+      "lesson_id",
+      lessonId,
+      materialId,
+      position,
+    );
+    if (!material) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query("COMMIT");
+    return material;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 // POST: Create a lesson material.
 async function createMaterial(data) {
   const sql = `
@@ -929,6 +1021,9 @@ module.exports = {
   reorderChapterPosition,
   reorderLessonPosition,
   updateLessonMaterial,
+  updateLessonMaterialDetails,
+  deleteLessonMaterial,
+  reorderLessonMaterialPosition,
   createMaterial,
 
   // Enrollment queries

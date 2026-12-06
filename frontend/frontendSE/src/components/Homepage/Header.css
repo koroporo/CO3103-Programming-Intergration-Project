@@ -171,3 +171,23 @@
     font-size: 11px;
   }
 }
+
+@media (max-width: 480px) {
+  .site-header__studio-link {
+    display: none;
+  }
+
+  .site-header__new-course {
+    width: 38px;
+    min-width: 38px;
+    gap: 0;
+    padding: 8px;
+    font-size: 0;
+  }
+
+  .site-header__new-course svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+  }
+}

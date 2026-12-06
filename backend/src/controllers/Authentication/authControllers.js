@@ -44,7 +44,7 @@ async function login(req, res) {
     console.error("Login error:", error);
 
     return res.status(500).json({
-      message: "Internal server error"
+      message: "Could not sign you in right now. Please try again."
     });
   }
 }
@@ -133,7 +133,7 @@ async function getMe(req, res) {
     console.error("Get current user error:", error);
 
     return res.status(500).json({
-      message: "Internal server error"
+      message: "Could not load your account details. Please try again."
     });
   }
 }

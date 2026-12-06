@@ -271,7 +271,10 @@ describe("lesson discussion and notification API on PostgreSQL", { skip: !connec
     try {
       const result = await request("POST", rootPath, { content: "Must roll back" });
       assert.equal(result.status, 500);
-      assert.deepEqual(result.body, { message: "Internal server error" });
+      assert.deepEqual(result.body, {
+        message:
+          "The server could not complete this request. Please try again. If the problem continues, contact support.",
+      });
       assert.equal((await database.query("SELECT * FROM discussions")).rowCount, 0);
       assert.equal((await database.query("SELECT * FROM notifications")).rowCount, 0);
     } finally {

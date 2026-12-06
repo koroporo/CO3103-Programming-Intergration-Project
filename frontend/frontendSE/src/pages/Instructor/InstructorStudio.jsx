@@ -36,7 +36,6 @@ export default function InstructorStudio({ children }) {
 
     // Kiểm tra URL hiện tại để bật trạng thái active cho nút sidebar tương ứng
     const getActiveTab = () => {
-        if (location.pathname.includes("/quiz-manager")) return "quiz-manager";
         if (location.pathname.includes("/dashboard")) return "dashboard";
         if (location.pathname.includes("/interaction-manager")) return "interaction-manager";
         return "my-courses";
@@ -71,24 +70,7 @@ export default function InstructorStudio({ children }) {
                             <span>My Courses</span>
                         </button>
 
-                        {/* 2. Quiz Manager */}
-
-
-                         {/* CHỖ NÀY DISPLAY QUIZ CỦA INSTRUCTOR VÀ COURSE MÀ QUIZ BELONG*/}
-
-
-                        <button 
-                            className={`nav-item ${activeTab === "quiz-manager" ? "active" : ""}`}
-                            onClick={() => navigate("/quiz-manager")}
-                        >
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M9 11l3 3L22 4"></path>
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                            </svg>
-                            <span>Quiz Manager</span>
-                        </button>
-
-                        {/* 3. Dashboard */}
+                        {/* 2. Dashboard */}
 
 
 

@@ -390,6 +390,96 @@ async function updateLessonMaterial(id, materialId, file, user) {
   return material;
 }
 
+async function updateLessonMaterialDetails(id, materialId, body, user) {
+  const { lessonId } = await getOwnedLesson(id, user);
+  const validMaterialId = positiveId(materialId, "material_id");
+  validateBody(body);
+  const supportedFields = ["title", "resource_url", "text_content"];
+  const unsupportedFields = Object.keys(body).filter(
+    (field) => !supportedFields.includes(field),
+  );
+  if (unsupportedFields.length > 0) {
+    throw createError(
+      400,
+      `Unsupported material field(s): ${unsupportedFields.join(", ")}`,
+    );
+  }
+
+  const materialData = validateMaterial({
+    ...body,
+    lesson_id: lessonId,
+    material_type: "text",
+    position: 1,
+  });
+  if (!materialData.resource_url) {
+    throw createError(400, "resource_url is required");
+  }
+  let resourceUrl;
+  try {
+    resourceUrl = new URL(materialData.resource_url);
+  } catch {
+    throw createError(400, "resource_url must be an HTTP(S) URL");
+  }
+  if (
+    !["http:", "https:"].includes(resourceUrl.protocol) ||
+    !resourceUrl.hostname
+  ) {
+    throw createError(400, "resource_url must be an HTTP(S) URL");
+  }
+
+  const materials = await courseModel.findMaterialsByLessonId(lessonId);
+  if (
+    !materials.some(
+      (material) =>
+        String(material.id) === validMaterialId &&
+        material.material_type === "text",
+    )
+  ) {
+    throw createError(404, "Lesson link not found");
+  }
+
+  const material = await courseModel.updateLessonMaterialDetails(
+    lessonId,
+    validMaterialId,
+    materialData,
+    user.id,
+  );
+  if (!material) {
+    throw createError(404, "Lesson link not found");
+  }
+  return material;
+}
+
+async function deleteLessonMaterial(id, materialId, user) {
+  const { lessonId } = await getOwnedLesson(id, user);
+  const validMaterialId = positiveId(materialId, "material_id");
+  const material = await courseModel.deleteLessonMaterial(
+    lessonId,
+    validMaterialId,
+    user.id,
+  );
+  if (!material) {
+    throw createError(404, "Lesson material not found");
+  }
+  return material;
+}
+
+async function updateLessonMaterialPosition(id, materialId, body, user) {
+  const position = validatePositionUpdate(body);
+  const { lessonId } = await getOwnedLesson(id, user);
+  const validMaterialId = positiveId(materialId, "material_id");
+  const material = await courseModel.reorderLessonMaterialPosition(
+    lessonId,
+    validMaterialId,
+    position,
+    user.id,
+  );
+  if (!material) {
+    throw createError(404, "Lesson material not found");
+  }
+  return material;
+}
+
 async function createMaterial(body, user) {
   const data = validateMaterial(body);
 
@@ -543,6 +633,9 @@ module.exports = {
   createLessonVideo,
   updateLessonVideo,
   updateLessonMaterial,
+  updateLessonMaterialDetails,
+  deleteLessonMaterial,
+  updateLessonMaterialPosition,
   createMaterial,
   getLessonContent,
 };

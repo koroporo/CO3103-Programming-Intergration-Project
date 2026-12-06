@@ -475,6 +475,16 @@ textarea {
   color: #a42f43;
 }
 
+.answer-explanation {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #64748b;
+  background: #f6f8fb;
+  color: #334155;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
 @media (max-width: 680px) {
   .assessment-shell {
     width: min(100% - 22px, 1040px);

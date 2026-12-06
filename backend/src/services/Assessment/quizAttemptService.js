@@ -2,6 +2,8 @@ const pool = require("../../db");
 const { createError, assertCourseOwner } = require("../../utils/courseUltils");
 const {
   positiveId,
+  MIN_OPTION_COUNT,
+  MAX_OPTION_COUNT,
   validateAssessmentInput,
   validateAnswers
 } = require("./quizAttemptValidation");
@@ -292,6 +294,7 @@ async function createAssessment(body, user) {
          time_limit_seconds,
          max_attempts,
          passing_percent,
+         due_at,
          created_at
        )
        VALUES (
@@ -308,6 +311,7 @@ async function createAssessment(body, user) {
          $9,
          $10,
          $11,
+         $12,
          NOW()
        )
        RETURNING id,
@@ -321,7 +325,8 @@ async function createAssessment(body, user) {
                  question_count,
                  time_limit_seconds,
                  max_attempts,
-                 passing_percent`,
+                 passing_percent,
+                 due_at`,
       [
         user.id,
         data.courseId,
@@ -333,7 +338,8 @@ async function createAssessment(body, user) {
         data.questions.length,
         data.timeLimit,
         data.maxAttempts,
-        data.passingPercent
+        data.passingPercent,
+        data.dueAt
       ]
     );
 
@@ -428,7 +434,8 @@ async function createAssessment(body, user) {
             questionId,
             JSON.stringify({
               correct_option_id: correctOption.id,
-              correct_option_text: correctOption.text
+              correct_option_text: correctOption.text,
+              explanation: question.explanation
             })
           ]
         );
@@ -695,7 +702,7 @@ async function getAttemptForLearner(attemptId, learnerId) {
     }
 
     const sourceQuestions = await client.query(
-      `SELECT questions.id, questions.skill_id, questions.prompt,
+      `SELECT questions.id, questions.skill_id, questions.prompt, questions.answer_key,
               questions.question_type, assessment_questions.max_points,
               question_options.id AS option_id, question_options.option_text,
               question_options.is_correct, question_options.position
@@ -716,6 +723,7 @@ async function getAttemptForLearner(attemptId, learnerId) {
         prompt: row.prompt,
         questionType: row.question_type,
         maxPoints: Number(row.max_points),
+        explanation: readJson(row.answer_key)?.explanation ?? "",
         options: []
       };
       question.options.push({
@@ -731,7 +739,11 @@ async function getAttemptForLearner(attemptId, learnerId) {
     }
 
     for (const question of questions) {
-      if (question.options.length !== 4 || question.options.filter((option) => option.isCorrect).length !== 1) {
+      if (
+        question.options.length < MIN_OPTION_COUNT ||
+        question.options.length > MAX_OPTION_COUNT ||
+        question.options.filter((option) => option.isCorrect).length !== 1
+      ) {
         throw createError(409, "Assessment contains a question with invalid answer options");
       }
     }
@@ -768,6 +780,7 @@ async function getAttemptForLearner(attemptId, learnerId) {
       const snapshot = {
         prompt: question.prompt,
         question_type: question.questionType,
+        explanation: question.explanation,
         options: question.options.map(({ id: optionId, text }) => ({
           id: optionId,
           text
@@ -786,7 +799,8 @@ async function getAttemptForLearner(attemptId, learnerId) {
           JSON.stringify(snapshot),
           JSON.stringify({
             correct_option_id: answerKey.id,
-            correct_option_text: answerKey.text
+              correct_option_text: answerKey.text,
+              explanation: question.explanation
           }),
           question.maxPoints
         ]
@@ -1078,9 +1092,9 @@ async function getAttemptForLearner(attemptId, learnerId) {
                             row.id
                         ) || [];
 
-                    if (options.length !== 4) {
+                    if (options.length < MIN_OPTION_COUNT || options.length > MAX_OPTION_COUNT) {
                         throw new Error(
-                            `Question ${row.id} must have exactly 4 options`
+                            `Question ${row.id} must have between ${MIN_OPTION_COUNT} and ${MAX_OPTION_COUNT} options`
                         );
                     }
 
@@ -1682,9 +1696,9 @@ const questionsById =
 
         if (isChoiceQuestion) {
 
-            if (options.length !== 4) {
+            if (options.length < MIN_OPTION_COUNT || options.length > MAX_OPTION_COUNT) {
                 throw new Error(
-                    `Question ${row.id} must have exactly 4 options`
+                    `Question ${row.id} must have between ${MIN_OPTION_COUNT} and ${MAX_OPTION_COUNT} options`
                 );
             }
 
@@ -2896,9 +2910,12 @@ async function getAttemptResult(attemptId, learnerId) {
           ? String(answer.selected_option_id)
           : null;
 
+      const correctOptionId =
+        answerKey?.correctOptionId ??
+        answerKey?.correct_option_id;
       const correctId =
-        answerKey?.correctOptionId
-          ? String(answerKey.correctOptionId)
+        correctOptionId
+          ? String(correctOptionId)
           : null;
 
       return {
@@ -2917,6 +2934,7 @@ async function getAttemptResult(attemptId, learnerId) {
           selectedId !== null &&
           correctId !== null &&
           selectedId === correctId,
+        explanation: snapshot.explanation ?? "",
         awarded_points:
           row.awarded_points !== null
             ? Number(row.awarded_points)

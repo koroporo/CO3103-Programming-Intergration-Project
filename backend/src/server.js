@@ -69,7 +69,7 @@ app.get("/accounts", async (req, res) => {
     console.error("Failed to fetch accounts:", error);
 
     return res.status(500).json({
-      message: "Internal server error",
+      message: "Could not load accounts. Please try again.",
     });
   }
 });
@@ -141,7 +141,7 @@ app.post("/courses", async (req, res) => {
     console.error("Failed to create course:", error);
 
     return res.status(500).json({
-      message: "Internal server error",
+      message: "Could not create the course. Check the course details and try again.",
     });
   }
 });
@@ -174,7 +174,7 @@ app.post("/courses", async (req, res) => {
     console.error("Failed to fetch courses:", error);
 
     return res.status(500).json({
-      message: "Internal server error",
+      message: "Could not fetch courses. Please try again.",
     });
   }
 }); */
@@ -204,7 +204,7 @@ app.post("/courses", async (req, res) => {
 //     console.error("Failed to fetch role applications:", error);
 
 //     return res.status(500).json({
-//       message: "Internal server error",
+//       message: "Could not fetch role applications. Please try again.",
 //     });
 //   }
 // });

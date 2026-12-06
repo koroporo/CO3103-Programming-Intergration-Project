@@ -3,6 +3,10 @@ const courseModel = require("../../models/Course/courseModels");
 const pool = require("../../db");
 const fs = require("node:fs/promises");
 
+function isClientError(error) {
+  return error.statusCode >= 400 && error.statusCode < 500;
+}
+
 async function searchCourses(req, res) {
     try {
         const result = await courseService.searchCourses({
@@ -44,7 +48,7 @@ async function updateCourse(req, res) {
       data: updatedCourse,
     });
   } catch (error) {
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -84,7 +88,7 @@ async function updateLesson(req, res) {
       data: updatedLesson,
     });
   } catch (error) {
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -106,7 +110,7 @@ async function updateChapterPosition(req, res) {
       data: updatedChapter,
     });
   } catch (error) {
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -128,7 +132,7 @@ async function updateLessonPosition(req, res) {
       data: updatedLesson,
     });
   } catch (error) {
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -171,7 +175,7 @@ async function authorizeLessonOwner(req, res, next) {
 
     return next();
   } catch (error) {
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -200,7 +204,12 @@ async function getCoursesByUserId(req, res) {
       data: courses,
     });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    const statusCode = isClientError(error) ? error.statusCode : 500;
+    res.status(statusCode).json({
+      message: isClientError(error)
+        ? error.message
+        : "Could not load courses for this account. Please try again.",
+    });
   }
 }
 
@@ -323,8 +332,11 @@ async function getLessonContent(req, res) {
       data: lesson,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to fetch lesson content",
+    const statusCode = isClientError(error) ? error.statusCode : 500;
+    return res.status(statusCode).json({
+      message: isClientError(error)
+        ? error.message
+        : "Could not load lesson content. Please try again.",
     });
   }
 }
@@ -504,7 +516,7 @@ async function createLessonVideo(req, res) {
         console.error("Failed to remove rejected video upload:", cleanupError);
       });
     }
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -538,7 +550,7 @@ async function updateLessonVideo(req, res) {
         console.error("Failed to remove rejected video upload:", cleanupError);
       });
     }
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
@@ -570,13 +582,51 @@ async function updateLessonMaterial(req, res) {
         console.error("Failed to remove rejected material upload:", cleanupError);
       });
     }
-    if (error.statusCode) {
+    if (isClientError(error)) {
       return res.status(error.statusCode).json({ message: error.message });
     }
 
     console.error("Update lesson material error:", error);
     return res.status(500).json({ message: "Failed to update lesson material" });
   }
+}
+
+async function updateLessonMaterialDetails(req, res) {
+  const material = await courseService.updateLessonMaterialDetails(
+    req.params.lessonId,
+    req.params.materialId,
+    req.body,
+    req.user,
+  );
+  return res.status(200).json({
+    message: "Lesson link updated successfully",
+    data: material,
+  });
+}
+
+async function deleteLessonMaterial(req, res) {
+  const material = await courseService.deleteLessonMaterial(
+    req.params.lessonId,
+    req.params.materialId,
+    req.user,
+  );
+  return res.status(200).json({
+    message: "Lesson material deleted successfully",
+    data: material,
+  });
+}
+
+async function updateLessonMaterialPosition(req, res) {
+  const material = await courseService.updateLessonMaterialPosition(
+    req.params.lessonId,
+    req.params.materialId,
+    req.body,
+    req.user,
+  );
+  return res.status(200).json({
+    message: "Lesson material reordered successfully",
+    data: material,
+  });
 }
 
 // Post material files
@@ -686,6 +736,9 @@ module.exports = {
   createLessonVideo,
   updateLessonVideo,
   updateLessonMaterial,
+  updateLessonMaterialDetails,
+  deleteLessonMaterial,
+  updateLessonMaterialPosition,
   createLessonMaterial,
   updateCourseModerationStatus,
   getPublishedLessonsByChapter,
