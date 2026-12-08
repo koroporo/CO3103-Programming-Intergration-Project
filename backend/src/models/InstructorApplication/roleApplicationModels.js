@@ -1,5 +1,6 @@
 const pool = require("../../db");
 const notificationModel = require("../Notification/notificationModel");
+const auditLogService = require("../../services/AuditLog/auditLogService");
 
 async function createRoleApplication({
     applicantId,
@@ -65,12 +66,11 @@ async function reviewApplication({
 
         const application = found.rows[0];
 
-        let newStatus = "rejected";
+        const newStatus = decision === "accept"
+            ? "approved"
+            : "rejected";
 
-        if (decision === "accept") {
-            newStatus = "approved";
-        }
-
+        // Update application status
         await client.query(
             `UPDATE role_applications
              SET status = $1,
@@ -86,8 +86,24 @@ async function reviewApplication({
             ]
         );
 
-        // If accepted, change applicant role
+        // If accepted, update applicant role and create audit log
         if (decision === "accept") {
+            // Get applicant's current role before updating
+            const accountResult = await client.query(
+                `SELECT id, role
+                 FROM accounts
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [application.applicant_id]
+            );
+
+            if (accountResult.rows.length === 0) {
+                throw new Error("Applicant account not found");
+            }
+
+            const previousRole = accountResult.rows[0].role;
+
+            // Update applicant role
             await client.query(
                 `UPDATE accounts
                  SET role = $1::account_role,
@@ -98,6 +114,26 @@ async function reviewApplication({
                     application.applicant_id
                 ]
             );
+
+            // Record audit log
+            await auditLogService.record({
+                actor: {
+                    id: adminId,
+                    role: "admin"
+                },
+                action: "INSTRUCTOR_APPLICATION_APPROVED",
+                entityType: "role_application",
+                entityId: application.id,
+                before: {
+                    application_status: "pending",
+                    applicant_role: previousRole
+                },
+                after: {
+                    application_status: "approved",
+                    applicant_role: application.requested_role
+                },
+                reason: reviewNote
+            }, client);
         }
 
         // Create notification for applicant

@@ -298,6 +298,9 @@ app.use("/lessons/:lessonId/discussions", discussionRoutes);
 const reviewRoutes = require("./routes/Review/reviewRoutes");
 app.use("/courses", reviewRoutes);
 
+// audit log
+const auditLogRoutes = require("./routes/AuditLog/auditLogRoutes");
+app.use("/audit-logs", auditLogRoutes);
 
 
 const { errorHandler } = require("./middleware/Authentication/errorMiddleware");

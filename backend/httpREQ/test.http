@@ -26,9 +26,9 @@ POST http://localhost:3000/api/auth/adminRegister
 Content-Type: application/json
 
 {
-    "email": "admin@example.com",
-    "password": "AdminTest123!",
-    "full_name": "Test Administrator"
+    "email": "admin2nd@example.com",
+    "password": "AdminTest456!",
+    "full_name": "Second Admin"
 }
 
 

@@ -1,0 +1,69 @@
+
+@baseUrl = http://localhost:3000/audit-logs
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU1Iiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk2NzAyNzIwLCJleHAiOjE3OTY3MDM2MjB9.fo6EUXqLGbQq9pKx9bnf9UozETEVOH2wd-Jq6fex_XM
+@actorId = 55
+
+### Common headers
+
+
+
+#### ADMIN LOGIN
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "AdminTest123!"
+}
+
+### 1. Create an audit log
+POST {{baseUrl}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "action": "suspend_user",
+  "entity_type": "account",
+  "entity_id": "15",
+  "before_data": {
+    "status": "active",
+    "role": "student"
+  },
+  "after_data": {
+    "status": "suspended",
+    "role": "student"
+  },
+  "reason": "Violation of platform rules"
+}
+
+### 2. Get all audit logs
+GET {{baseUrl}}
+Authorization: Bearer {{adminToken}}
+
+### 3. Pagination
+GET {{baseUrl}}?limit=5&offset=0
+Authorization: Bearer {{adminToken}}
+
+### 4. Filter by actor
+GET {{baseUrl}}?actor_id={{actorId}}
+Authorization: Bearer {{adminToken}}
+
+### 5. Filter by action
+GET {{baseUrl}}?action=suspend_user
+Authorization: Bearer {{adminToken}}
+
+### 6. Filter by entity type
+GET {{baseUrl}}?entity_type=account
+Authorization: Bearer {{adminToken}}
+
+### 7. Filter by entity ID
+GET {{baseUrl}}?entity_id=15
+Authorization: Bearer {{adminToken}}
+
+### 8. Filter by date range
+GET {{baseUrl}}?from=2026-12-01T00:00:00Z&to=2026-12-31T23:59:59Z
+Authorization: Bearer {{adminToken}}
+
+### 9. Combine multiple filters
+GET {{baseUrl}}?action=suspend_user&entity_type=account&limit=10&offset=0
+Authorization: Bearer {{adminToken}}
