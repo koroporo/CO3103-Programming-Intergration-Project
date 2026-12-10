@@ -376,13 +376,6 @@ router.get(
   courseController.getLessonContent,
 );
 
-// course completion
-router.post(
-  "/completion",
-  authenticate,
-  authorizeRoles("user", "learner", "instructor", "admin"),
-  courseCompletionController.completeCourse,
-);
 
 
 // COURSE DELETION
@@ -412,5 +405,19 @@ router.patch(
   authorizeRoles("admin"),
   reportController.reviewReport
 );
+
+// course completion
+
+router.post(
+  "/completion",
+  authenticate,
+  authorizeRoles("user", "learner", "instructor", "admin"),
+  courseCompletionController.completeCourse,
+);
+
+
+
+
+router.get("/completed", authenticate, courseCompletionController.getCompletedCourses);
 
 module.exports = router;

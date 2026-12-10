@@ -44,7 +44,7 @@ Authorization: Bearer {{token}}
 }
 
 
-@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTY0NDA2MzIsImV4cCI6MTc5NjQ0MTUzMn0.PvSPmdFNt7Ebc4wML5CdqkqX6XS56RX34TjIQ6Qr9YE
+@learnerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTY5MDkwODcsImV4cCI6MTc5NjkwOTk4N30.0MdEp-dh00zSSVvmxNH9UqLF1N-TVkk-VDd1LtuNV5A
 ####
 POST http://localhost:3000/api/auth/login
 Content-Type: application/json

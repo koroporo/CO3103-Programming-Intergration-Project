@@ -23,13 +23,14 @@ export function getAuthoringData(token) {
   return request('/authoring-data', token)
 }
 
-export function createAssessment(token, assessment) {
-  return request('/', token, {
-    method: 'POST',
-    body: JSON.stringify(assessment),
-  })
-}
+export function createAssessment(assessment) {
+  console.log("Assessment being sent:", assessment);
 
+  return request("/", null, {
+    method: "POST",
+    body: JSON.stringify(assessment),
+  });
+}
 export function getAvailableAssessments(token) {
   return request('/', token)
 }

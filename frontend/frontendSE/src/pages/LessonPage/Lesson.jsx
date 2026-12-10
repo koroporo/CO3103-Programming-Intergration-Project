@@ -511,11 +511,15 @@ export default function Lesson() {
 
                         {/* Assessment information */}
 
-                        <h3>
-                          {
-                            assessment.title
-                          }
-                        </h3>
+                        <h3 className="lesson-quiz-title">
+  <span>{assessment.title}</span>
+
+  {assessment.is_final && (
+    <strong className="final-assessment-label">
+      FINAL
+    </strong>
+  )}
+</h3>
 
                         <div className="lesson-quiz-info">
 

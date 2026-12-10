@@ -259,3 +259,42 @@
 .report-success {
   color: #198754;
 }
+.course-recommendations {
+  margin-top: 30px;
+  scroll-margin-top: 30px;
+}
+
+.course-recommendations__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.course-recommendation-card {
+  padding: 20px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.course-recommendation-card h3 {
+  margin: 12px 0;
+}
+
+.course-recommendation-card p {
+  margin: 8px 0;
+}
+
+.course-recommendation-card a {
+  display: inline-block;
+  margin-top: 12px;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.course-completion__error {
+  color: #dc2626;
+  margin-top: 10px;
+}

@@ -33,35 +33,54 @@ async function createAccount({
 }
 
 // GET USER_DATA
+// GET USER_DATA + LEARNER SKILL STATES
 async function findUserById(accountId) {
-    const query = `
-        SELECT
-            a.id,
-            a.email,
-            a.full_name,
-            a.role,
-            a.status,
-            a.avatar_url,
-            a.bio,
-            a.target_overall_band,
-            a.target_exam_date,
-            a.created_at,
-            a.updated_at,
-            ud.sex,
-            ud.phone_number,
-            ud.birthday,
-            ud.school,
-            ud.target_skill,
-            ud.target_level
-        FROM accounts AS a
-        LEFT JOIN user_data AS ud
-            ON a.id = ud.account_id
-        WHERE a.id = $1
-    `;
+  const query = `
+    SELECT
+        a.id,
+        a.email,
+        a.full_name,
+        a.role,
+        a.status,
+        a.avatar_url,
+        a.bio,
+        a.target_overall_band,
+        a.target_exam_date,
+        a.created_at,
+        a.updated_at,
+        ud.sex,
+        ud.phone_number,
+        ud.birthday,
+        ud.school,
+        ud.target_skill,
+        ud.target_level,
 
-    const result = await pool.query(query, [accountId]);
+        COALESCE(
+            json_agg(
+                json_build_object(
+                    'skill_id', lss.skill_id,
+                    'estimated_band', lss.estimated_band
+                )
+            ) FILTER (WHERE lss.skill_id IS NOT NULL),
+            '[]'
+        ) AS skill_states
 
-    return result.rows[0] || null;
+    FROM accounts AS a
+
+    LEFT JOIN user_data AS ud
+        ON a.id = ud.account_id
+
+    LEFT JOIN learner_skill_states AS lss
+        ON a.id = lss.learner_id
+
+    WHERE a.id = $1
+
+    GROUP BY a.id, ud.account_id
+  `;
+
+  const result = await pool.query(query, [accountId]);
+
+  return result.rows[0] || null;
 }
 
 async function findById(id) {

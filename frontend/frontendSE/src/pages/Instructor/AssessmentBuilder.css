@@ -1121,3 +1121,64 @@
     transition: none;
   }
 }
+.final-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.final-confirm-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+}
+
+.final-confirm-modal h2 {
+  margin: 0 0 14px;
+  font-size: 21px;
+  color: #1f2937;
+}
+
+.final-confirm-modal p {
+  margin: 0;
+  line-height: 1.6;
+  color: #4b5563;
+}
+
+.final-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.final-confirm-actions button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.final-confirm-cancel {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.final-confirm-submit {
+  background: #2563eb;
+  color: #fff;
+}
+
+.final-confirm-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

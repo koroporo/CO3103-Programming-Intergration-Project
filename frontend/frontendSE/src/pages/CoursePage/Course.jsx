@@ -1,6 +1,6 @@
+
 import { useParams, Link } from "react-router-dom";
-// import { featuredCourse, courses } from "../../data/courses";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import SvgIcon from "../../components/Common/SvgIcon";
 import "./Course.css";
 import CourseReviews from "./CourseReviews";
@@ -18,21 +18,27 @@ export default function Course() {
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("syllabus");
 
-  // Completion
+  // Course completion / recommendation
   const [completionLoading, setCompletionLoading] = useState(false);
-  const [completionError, setCompletionError] = useState("");
   const [completionResult, setCompletionResult] = useState(null);
+  const [completionError, setCompletionError] = useState("");
+  const recommendationRef = useRef(null);
 
-  // report
+  // Final assessment
+  const [finalAssessmentPassed, setFinalAssessmentPassed] = useState(false);
+  const [attemptsLoading, setAttemptsLoading] = useState(true);
+
+  // Report
   const [showReportModal, setShowReportModal] = useState(false);
-const [reportReason, setReportReason] = useState("");
-const [reportLoading, setReportLoading] = useState(false);
-const [reportError, setReportError] = useState("");
-const [reportSuccess, setReportSuccess] = useState("");
+  const [reportReason, setReportReason] = useState("");
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [reportSuccess, setReportSuccess] = useState("");
 
-  //enrollment
+  // Enrollment
   const enrollment = useEnrollStatus({ courseId: course?.id });
 
+  // Fetch course details
   useEffect(() => {
     async function fetchCourse() {
       if (!courseId) {
@@ -46,14 +52,14 @@ const [reportSuccess, setReportSuccess] = useState("");
         setError("");
 
         const response = await fetch(
-          `http://localhost:3000/courses/details/${courseId}`,
+          `http://localhost:3000/courses/details/${courseId}`
         );
 
         if (!response.ok) {
           throw new Error(
             response.status === 404
               ? "Course not found."
-              : "Failed to load course.",
+              : "Failed to load course."
           );
         }
 
@@ -69,96 +75,159 @@ const [reportSuccess, setReportSuccess] = useState("");
     fetchCourse();
   }, [courseId]);
 
-  // prevent course recommendation appearing throughout pages
+  // Reset recommendation state when changing courses
   useEffect(() => {
     setCompletionResult(null);
     setCompletionError("");
-    setCompletionLoading(false);
   }, [courseId]);
-  
-  //report
+
+  // Check whether the learner passed the final assessment
+  useEffect(() => {
+    if (!course?.id) return;
+
+    if (
+      enrollment.status !== "enrolled" &&
+      enrollment.status !== "completed"
+    ) {
+      setFinalAssessmentPassed(false);
+      setAttemptsLoading(false);
+      return;
+    }
+
+    const checkFinalAssessment = async () => {
+      try {
+        setAttemptsLoading(true);
+
+        const response = await fetch(
+          "http://localhost:3000/assessments/attempts/history",
+          {
+            credentials: "include",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch assessment history.");
+        }
+
+        const data = await response.json();
+        const attempts = Array.isArray(data) ? data : data.data ?? [];
+
+        const hasPassedFinal = attempts.some(
+          (attempt) =>
+            String(attempt.course_id) === String(course.id) &&
+            attempt.is_final === true &&
+            attempt.status === "graded" &&
+            attempt.is_passed === true
+        );
+
+        setFinalAssessmentPassed(hasPassedFinal);
+      } catch (err) {
+        console.error("Error checking final assessment:", err);
+        setFinalAssessmentPassed(false);
+      } finally {
+        setAttemptsLoading(false);
+      }
+    };
+
+    checkFinalAssessment();
+  }, [course?.id, enrollment.status]);
+
+  // Complete course and get recommendations
+  async function handleRecommendation() {
+    try {
+      setCompletionLoading(true);
+      setCompletionError("");
+
+      const response = await fetch(
+        "http://localhost:3000/courses/completion",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            courseId: course.id,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to complete course."
+        );
+      }
+
+      setCompletionResult(data);
+
+    } catch (err) {
+      console.error("Course completion error:", err);
+
+      setCompletionError(
+        err.message || "Something went wrong."
+      );
+    } finally {
+      setCompletionLoading(false);
+    }
+  }
+
+  // Handle completion button
+  function handleCompletionButtonClick() {
+    if (completionResult) {
+      recommendationRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      return;
+    }
+
+    if (!completionLoading) {
+      handleRecommendation();
+    }
+  }
+
+  // Submit course report
   async function handleSubmitReport() {
-  if (!reportReason.trim()) {
-    setReportError("Please enter a reason.");
-    return;
-  }
-
-  try {
-    setReportLoading(true);
-    setReportError("");
-    setReportSuccess("");
-
-    const response = await fetch(
-      `http://localhost:3000/courses/${course.id}/report`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          reason: reportReason.trim(),
-        }),
-      },
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to submit report.");
+    if (!reportReason.trim()) {
+      setReportError("Please enter a reason.");
+      return;
     }
 
-    setReportSuccess("Report submitted successfully.");
-    setReportReason("");
-  } catch (err) {
-    setReportError(
-      err.message || "Failed to submit report.",
-    );
-  } finally {
-    setReportLoading(false);
-  }
-}
+    try {
+      setReportLoading(true);
+      setReportError("");
+      setReportSuccess("");
 
+      const response = await fetch(
+        `http://localhost:3000/courses/${course.id}/report`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            reason: reportReason.trim(),
+          }),
+        }
+      );
 
-  // Completion
- async function handleCompleteCourse() {
-  const requestedCourseId = course.id;
+      const data = await response.json();
 
-  try {
-    setCompletionLoading(true);
-    setCompletionError("");
-    setCompletionResult(null);
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to submit report.");
+      }
 
-    const response = await fetch(
-      "http://localhost:3000/courses/completion",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          courseId: requestedCourseId,
-          score: 85,
-        }),
-      },
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to complete course.");
+      setReportSuccess("Report submitted successfully.");
+      setReportReason("");
+    } catch (err) {
+      setReportError(err.message || "Failed to submit report.");
+    } finally {
+      setReportLoading(false);
     }
-
-    setCompletionResult((current) =>
-      requestedCourseId === course.id ? data : current
-    );
-  } catch (err) {
-    setCompletionError(err.message || "Failed to complete course.");
-  } finally {
-    setCompletionLoading(false);
   }
-}
 
   if (loading) {
     return (
@@ -198,7 +267,6 @@ const [reportSuccess, setReportSuccess] = useState("");
 
   const tags = course.tags ?? [];
 
-
   return (
     <div className="course-page">
       <BackNavigation to="/">Back to courses</BackNavigation>
@@ -234,7 +302,8 @@ const [reportSuccess, setReportSuccess] = useState("");
                   color="#ff9500"
                   style={{ marginRight: 4 }}
                 />
-                {course.rate || course.rating} ({course.reviews?.length ?? 0})
+                {course.rate || course.rating} (
+                {course.reviews?.length ?? 0})
               </span>
             )}
           </div>
@@ -270,55 +339,107 @@ const [reportSuccess, setReportSuccess] = useState("");
 
           <div className="enroll-button-container">
             <EnrollButton courseId={course.id} enrollment={enrollment} />
+
             {enrollment.status === "enrolled" && (
-  <button
-    type="button"
-    className="course-report-button"
-    onClick={() => {
-      setShowReportModal(true);
-      setReportError("");
-      setReportSuccess("");
-    }}
-  >
-    Report Course
-  </button>
-)}
-          </div>
-          {enrollment.status === "enrolled" && (
-            <div className="course-completion">
               <button
                 type="button"
-                onClick={handleCompleteCourse}
-                disabled={completionLoading}
+                className="course-report-button"
+                onClick={() => {
+                  setShowReportModal(true);
+                  setReportError("");
+                  setReportSuccess("");
+                }}
               >
-                {completionLoading ? "Processing..." : "Complete Course (Demo)"}
+                Report Course
               </button>
+            )}
+          </div>
 
-              {completionError && <p role="alert">{completionError}</p>}
+          {/* Course completion and recommendation */}
+          {["enrolled", "completed"].includes(enrollment.status) && (
+            <div className="course-completion">
+              {attemptsLoading ? (
+                <p>Checking final assessment...</p>
+              ) : finalAssessmentPassed ? (
+                <button
+                  type="button"
+                  onClick={handleCompletionButtonClick}
+                  disabled={completionLoading}
+                >
+                  {completionLoading
+                    ? "Completing course..."
+                    : completionResult
+                      ? "See Course Recommendations"
+                      : "Complete and Get Recommendations"}
+                </button>
+              ) : (
+                <p>
+                  Pass the final assessment to complete this course.
+                </p>
+              )}
 
+              {completionError && (
+                <p className="course-completion__error" role="alert">
+                  {completionError}
+                </p>
+              )}
+
+              {/* Recommendation results */}
               {completionResult && (
-                <section aria-live="polite">
-                  <h2>Personalized Recommendations</h2>
+                <section
+                  ref={recommendationRef}
+                  className="course-recommendations"
+                  aria-live="polite"
+                >
+                  <h2>Course Completion</h2>
+
                   <p>{completionResult.message}</p>
 
-                  {completionResult.recommendations.length === 0 ? (
-                    <p>No recommendations available.</p>
+                  {completionResult.score !== null &&
+                    completionResult.score !== undefined && (
+                      <p>
+                        Final assessment score:{" "}
+                        <strong>{completionResult.score}%</strong>
+                      </p>
+                    )}
+
+                  {completionResult.eligible &&
+                  completionResult.recommendations?.length > 0 ? (
+                    <div className="course-recommendations__list">
+                      {completionResult.recommendations.map((item) => (
+                        <article
+                          key={item.course_id}
+                          className="course-recommendation-card"
+                        >
+                          <span>{item.recommendation_type}</span>
+
+                          <h3>{item.course_title}</h3>
+
+                          <p>
+                            <strong>Skill:</strong>{" "}
+                            {item.skill_code}
+                          </p>
+
+                          <p>
+                            <strong>Initial band:</strong>{" "}
+                            {item.initial_band}
+                          </p>
+
+                          <p>
+                            <strong>Match score:</strong>{" "}
+                            {item.match_score}
+                          </p>
+
+                          <p>{item.reason}</p>
+
+                          <Link to={`/courses/${item.course_id}`}>
+                            View Course
+                          </Link>
+                        </article>
+                      ))}
+                    </div>
                   ) : (
-                    completionResult.recommendations.map((item, index) => (
-                      <article
-                        key={`${item.recommendation_type}-${item.course_id}-${index}`}
-                        className="course-recommendation"
-                      >
-                        <h3>{item.recommendation_type}</h3>
-                        <p>{item.course_title}</p>
-                        <p>
-                          Skill: {item.skill_code} | Band: {item.initial_band}
-                        </p>
-                        <Link to={`/courses/${item.course_id}`}>
-                          View course
-                        </Link>
-                      </article>
-                    ))
+                    <p>No course recommendations available.</p>
                   )}
                 </section>
               )}
@@ -329,7 +450,9 @@ const [reportSuccess, setReportSuccess] = useState("");
 
       {course.prerequisites && (
         <article className="course-detail__prerequisite-section">
-          <h2 className="course-detail__prerequisite">Prerequisite:</h2>
+          <h2 className="course-detail__prerequisite">
+            Prerequisite:
+          </h2>
           <p>{course.prerequisites}</p>
         </article>
       )}
@@ -358,7 +481,8 @@ const [reportSuccess, setReportSuccess] = useState("");
       </nav>
 
       {activeTab === "syllabus" &&
-        (enrollment.status === "enrolled" ? (
+        (enrollment.status === "enrolled" ||
+        enrollment.status === "completed" ? (
           <CourseSyllabus courseId={course.id} />
         ) : enrollment.status === "checking" ? (
           <p>Checking enrollment...</p>
@@ -375,72 +499,66 @@ const [reportSuccess, setReportSuccess] = useState("");
       )}
 
       {activeTab === "reviews" && (
-  <CourseReviews
-    courseId={course.id}
-    enrollmentStatus={enrollment.enrollmentStatus}
-  />
-)}
+        <CourseReviews
+          courseId={course.id}
+          enrollmentStatus={enrollment.enrollmentStatus}
+        />
+      )}
+
+      {/* Report modal */}
       {showReportModal && (
-  <div className="report-modal-overlay">
-    <div className="report-modal">
+        <div className="report-modal-overlay">
+          <div className="report-modal">
+            <h2>Report Course</h2>
 
-      <h2>Report Course</h2>
+            <p>Please tell us why you want to report this course.</p>
 
-      <p>
-        Please tell us why you want to report this course.
-      </p>
+            <textarea
+              value={reportReason}
+              onChange={(e) => {
+                setReportReason(e.target.value);
+                setReportError("");
+              }}
+              placeholder="Enter your reason..."
+              rows={5}
+              disabled={reportLoading}
+            />
 
-      <textarea
-        value={reportReason}
-        onChange={(e) => {
-          setReportReason(e.target.value);
-          setReportError("");
-        }}
-        placeholder="Enter your reason..."
-        rows={5}
-        disabled={reportLoading}
-      />
+            {reportError && (
+              <p className="report-error" role="alert">
+                {reportError}
+              </p>
+            )}
 
-      {reportError && (
-        <p className="report-error" role="alert">
-          {reportError}
-        </p>
+            {reportSuccess && (
+              <p className="report-success">{reportSuccess}</p>
+            )}
+
+            <div className="report-modal-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReportModal(false);
+                  setReportReason("");
+                  setReportError("");
+                  setReportSuccess("");
+                }}
+                disabled={reportLoading}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSubmitReport}
+                disabled={reportLoading}
+              >
+                {reportLoading ? "Sending..." : "Send"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-
-      {reportSuccess && (
-        <p className="report-success">
-          {reportSuccess}
-        </p>
-      )}
-
-      <div className="report-modal-actions">
-
-        <button
-          type="button"
-          onClick={() => {
-            setShowReportModal(false);
-            setReportReason("");
-            setReportError("");
-            setReportSuccess("");
-          }}
-          disabled={reportLoading}
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          onClick={handleSubmitReport}
-          disabled={reportLoading}
-        >
-          {reportLoading ? "Sending..." : "Send"}
-        </button>
-
-      </div>
-
-    </div>
-  </div>
-)}
     </div>
   );
 }

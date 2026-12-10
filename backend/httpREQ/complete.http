@@ -1,0 +1,28 @@
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU4Iiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTY5MTgzMTUsImV4cCI6MTc5NjkxOTIxNX0.RRY6XltH1r1HjFTV6hJDXHIwTUse74rRPQygcNmbWq4
+
+#### LOG IN
+####
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "letrongduc@gmail.com",
+  "password": "letrongduc"
+}
+
+### Get user_data
+GET http://localhost:3000/api/auth/me
+
+
+
+
+
+
+### Complete Course
+POST http://localhost:3000/courses/completion
+Content-Type: application/json
+Authorization: {{token}}
+
+{
+  "courseId": 25
+}

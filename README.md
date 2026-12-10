@@ -36,6 +36,8 @@ npm start
 
 Stop-Service postgresql-x64-18
 
+### TEST DOCKER DATABASE
+docker exec -it english_platform_db psql -U postgres -d english_platform
 ## setup database (phải ở folder CO3101-Programming-Intergration-Project nha)
 
 Chạy ở folder gốc của project:

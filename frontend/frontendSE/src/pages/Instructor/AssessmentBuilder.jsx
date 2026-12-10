@@ -167,6 +167,7 @@ export default function AssessmentBuilder() {
 
   const [error, setError] = useState(initialDraftResult.error);
   const [saving, setSaving] = useState(false);
+  const [showFinalConfirm, setShowFinalConfirm] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState(
     initialDraft?.savedAt || null
@@ -585,88 +586,96 @@ export default function AssessmentBuilder() {
   // Submit
   // --------------------------------------------------
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+ 
 
-    setError("");
-    setSubmitAttempted(true);
-    if (!canSubmit) {
-      return;
-    }
+const submitAssessment = async () => {
+    console.log("4. submitAssessment started");
+  setSaving(true);
+  setError("");
 
-    setSaving(true);
+  try {
+    const isQuiz = assessmentType === "quiz";
 
-    try {
-      const isQuiz = assessmentType === "quiz";
-
-      const payload = {
-        title: title.trim(),
-
-        course_id: Number(courseId),
-        lesson_id: Number(lessonId),
-
-        purpose: isQuiz
-          ? "lesson_quiz"
-          : "assignment",
-        is_final: isFinal,
-        response_mode: isQuiz
-          ? "quiz"
-          : "file",
-
-        time_limit_seconds:
-          Number(timeLimitMinutes) * 60,
-
-        max_attempts: Number(maxAttempts),
-
-        passing_percent:
-          Number(passingPercent),
-
-        due_at:
-          dueAt.trim() !== ""
-            ? new Date(dueAt).toISOString()
-            : null,
-
-        questions: questions.map((question) => {
-          if (isQuiz) {
-            return {
-              prompt: question.prompt.trim(),
-
-              skill_id:
-                question.skill_id ?? null,
-
-              explanation: question.explanation.trim(),
-
-              options: question.options.map(
-                (option) => ({
-                  text: option.text.trim(),
-                  is_correct: option.is_correct
-                })
-              )
-            };
-          }
-
+    const payload = {
+      title: title.trim(),
+      course_id: Number(courseId),
+      lesson_id: Number(lessonId),
+      purpose: isQuiz ? "lesson_quiz" : "assignment",
+      is_final: isFinal,
+      response_mode: isQuiz ? "quiz" : "file",
+      time_limit_seconds: Number(timeLimitMinutes) * 60,
+      max_attempts: Number(maxAttempts),
+      passing_percent: Number(passingPercent),
+      due_at: dueAt.trim() !== ""
+        ? new Date(dueAt).toISOString()
+        : null,
+      questions: questions.map((question) => {
+        if (isQuiz) {
           return {
             prompt: question.prompt.trim(),
-
-            skill_id:
-              question.skill_id ?? null
+            skill_id: question.skill_id ?? null,
+            explanation: question.explanation.trim(),
+            options: question.options.map((option) => ({
+              text: option.text.trim(),
+              is_correct: option.is_correct,
+            })),
           };
-        })
-      };
+        }
 
-      await createAssessment(payload);
-      try {
-        window.localStorage.removeItem(draftKey);
-      } catch (storageError) {
-        console.error("Assessment created, but the saved browser draft could not be cleared.", storageError);
-      }
-      navigate(`/course-manager/${courseId}`);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
+        return {
+          prompt: question.prompt.trim(),
+          skill_id: question.skill_id ?? null,
+        };
+      }),
+    };
+
+    await createAssessment(payload);
+
+    // Only clear the draft after successful creation
+    window.localStorage.removeItem(draftKey);
+
+    setIsDirty(false);
+
+    // Navigate only after successful creation
+    navigate(`/course-manager/${courseId}`);
+
+  } catch (err) {
+    console.error("Assessment creation error:", err);
+
+    setError(
+      err.message || "Failed to create assessment. Please try again."
+    );
+  } finally {
+    setSaving(false);
+  }
+};
+
+
+const handleSubmit = async (event) => {
+  event.preventDefault();
+    console.log("1. handleSubmit triggered");
+  setError("");
+  setSubmitAttempted(true);
+
+    if (!canSubmit) {
+    console.log("2. Validation failed:", validationErrors);
+    return;
+  }
+
+  if (isFinal) {
+    console.log("3. Showing final confirmation");
+    setShowFinalConfirm(true);
+    return;
+  }
+  // Require confirmation for final assessments.
+  if (isFinal) {
+    setShowFinalConfirm(true);
+    return;
+  }
+
+  await submitAssessment();
+};
+
 
   return (
     <div className="assessment-builder">
@@ -1349,6 +1358,49 @@ export default function AssessmentBuilder() {
         </div>
 
       </form>
+       {showFinalConfirm && (
+        <div className="final-confirm-overlay">
+          <div
+            className="final-confirm-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="final-confirm-title"
+            aria-describedby="final-confirm-description"
+          >
+            <h2 id="final-confirm-title">
+              Confirm Final Assessment
+            </h2>
+
+            <p id="final-confirm-description">
+              Are you sure you want to create this as a final assessment?
+              Once created, you cannot change this setting afterward.
+            </p>
+
+            <div className="final-confirm-actions">
+              <button
+                type="button"
+                className="final-confirm-cancel"
+                onClick={() => setShowFinalConfirm(false)}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="final-confirm-submit"
+                onClick={() => {
+                  setShowFinalConfirm(false);
+                  submitAssessment();
+                }}
+                disabled={saving}
+              >
+                {saving ? "Creating..." : "Confirm"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
