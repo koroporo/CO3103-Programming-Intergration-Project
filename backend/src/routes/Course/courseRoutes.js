@@ -258,6 +258,7 @@ router.post(
   "/post",
   authenticate,
   authorizeRoles("instructor"),
+   upload.single("thumbnail"),
   courseController.createCourse,
 );
 

@@ -27,7 +27,26 @@ async function searchCourses(req, res) {
     }
 }
 async function createCourse(req, res) {
-  const createdCourse = await courseService.createCourse(req.body, req.user);
+  const body = {
+    ...req.body,
+
+    prerequisite_skills: JSON.parse(
+      req.body.prerequisite_skills || "[]"
+    ),
+
+    expected_output_skills: JSON.parse(
+      req.body.expected_output_skills || "[]"
+    ),
+
+    thumbnail_url: req.file
+      ? `/uploads/courses/${req.file.filename}`
+      : "/course-assets/default-cover.jpg",
+  };
+
+  const createdCourse = await courseService.createCourse(
+    body,
+    req.user
+  );
 
   res.status(201).json({
     message: "Course created successfully",

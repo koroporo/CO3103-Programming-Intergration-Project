@@ -21,9 +21,19 @@ Content-Type: application/json
   "course_id": "20"
 }
 
+@learner = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjIzIiwicm9sZSI6ImxlYXJuZXIiLCJpYXQiOjE3OTcwMTEwNDUsImV4cCI6MTc5NzAxMTk0NX0.j3E6z7CjYrvxEcklqkuGeb93VkYEA-tPnDcVAdi2fvE
+####
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ltrongphuc06@gmail.com",
+  "password": "phuc2006"
+}
+
 ### 2. Danh sách khóa đang học
 GET {{baseUrl}}/enrollment/get?status=active&limit=20&offset=0
-Authorization: Bearer {{token}}
+Authorization: Bearer {{learner}}
 
 ### 3. Chi tiết enrollment vừa đăng ký
 GET {{baseUrl}}/enrollment/get/{{enroll.response.body.$.data.id}}
