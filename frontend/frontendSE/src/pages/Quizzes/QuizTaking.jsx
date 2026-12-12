@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   useNavigate,
   useParams,
@@ -32,6 +32,13 @@ export default function QuizTaking() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [timeLeft, setTimeLeft] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const autoSubmitRef = useRef(false);
+  const submittingRef = useRef(false);
+  const handleSubmitRef = useRef(null);
+  const saveQueueRef = useRef(Promise.resolve());
   // ============================================================
   // Load Quiz
   // ============================================================
@@ -157,26 +164,80 @@ export default function QuizTaking() {
   // ============================================================
 
   function handleAnswer(
-    attemptQuestionId,
-    optionId,
-  ) {
-    setAnswers(
-      (previous) => ({
-        ...previous,
-        [attemptQuestionId]:
-          optionId,
-      }),
-    );
+  attemptQuestionId,
+  optionId,
+) {
+  if (timeLeft === 0 || submittingRef.current) {
+    return;
   }
+
+  // Update frontend state
+  setAnswers((previous) => ({
+    ...previous,
+    [attemptQuestionId]: optionId,
+  }));
+
+  if (!attempt?.id) {
+    return;
+  }
+
+  // Save the selected answer to backend
+  const saveAnswer = async () => {
+    const response = await fetch(
+      `http://localhost:3000/assessments/attempts/${attempt.id}/answers`,
+      {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          answers: [
+            {
+              attempt_question_id: String(attemptQuestionId),
+              selected_option_id: String(optionId),
+            },
+          ],
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    // The timer has expired.
+    // The countdown will handle automatic submission.
+    if (response.status === 410) {
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || "Failed to save answer."
+      );
+    }
+  };
+
+  // Queue requests to preserve answer update order
+  saveQueueRef.current = saveQueueRef.current
+    .catch(() => {})
+    .then(saveAnswer)
+    .catch((err) => {
+      if (!autoSubmitRef.current) {
+        setError(err.message);
+      }
+    });
+}
 
   // ============================================================
   // Submit Quiz
   // ============================================================
 
   async function handleSubmit() {
-    if (!attempt) {
+    if (!attempt || submittingRef.current) {
       return;
     }
+    submittingRef.current = true;
+    setSubmitting(true);
 
     try {
       setError("");
@@ -188,25 +249,21 @@ export default function QuizTaking() {
           ? attempt.questions
           : [];
 
-      const submittedAnswers =
-        questions.map(
-          (question) => ({
-            attempt_question_id:
-              question.attempt_question_id,
+      const submittedAnswers = questions
+  .filter(
+    (question) =>
+      answers[question.attempt_question_id] !== undefined &&
+      answers[question.attempt_question_id] !== null
+  )
+  .map((question) => ({
+    attempt_question_id:
+      question.attempt_question_id,
 
-            selected_option_id:
-              answers[
-                question.attempt_question_id
-              ]
-                ? String(
-                    answers[
-                      question
-                        .attempt_question_id
-                    ],
-                  )
-                : null,
-          }),
-        );
+    selected_option_id:
+      String(
+        answers[question.attempt_question_id]
+      ),
+  }));
 
       const response =
         await fetch(
@@ -249,13 +306,79 @@ export default function QuizTaking() {
         },
       );
     } catch (err) {
+      submittingRef.current = false;
+      setSubmitting(false);
+
       setError(
         err.message ||
           "Failed to submit quiz.",
       );
     }
   }
+  // ============================================================
+  // Countdown Timer
+  // ============================================================
 
+  handleSubmitRef.current = handleSubmit;
+
+  useEffect(() => {
+    const timeLimit = Number(attempt?.time_limit_seconds);
+
+    // No time limit
+    if (
+      !attempt?.expires_at ||
+      !Number.isFinite(timeLimit) ||
+      timeLimit <= 0
+    ) {
+      setTimeLeft(null);
+      return;
+    }
+
+    const expiresAt = new Date(
+      attempt.expires_at
+    ).getTime();
+
+    if (!Number.isFinite(expiresAt)) {
+      setTimeLeft(null);
+      return;
+    }
+
+    autoSubmitRef.current = false;
+
+    const updateTimer = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((expiresAt - Date.now()) / 1000)
+      );
+
+      setTimeLeft(remaining);
+
+      // Automatically submit when time reaches zero
+      if (
+        remaining === 0 &&
+        !autoSubmitRef.current
+      ) {
+        autoSubmitRef.current = true;
+
+        handleSubmitRef.current?.();
+      }
+    };
+
+    // Update immediately
+    updateTimer();
+
+    // Update every second
+    const timer = setInterval(
+      updateTimer,
+      1000
+    );
+
+    return () => clearInterval(timer);
+
+  }, [
+    attempt?.expires_at,
+    attempt?.time_limit_seconds
+  ]);
   // ============================================================
   // Loading
   // ============================================================
@@ -348,7 +471,13 @@ export default function QuizTaking() {
                 )} minutes`
               : "No limit"}
           </span>
-
+          {timeLeft !== null && (
+           <span>
+            Time remaining:{" "}
+            {String(Math.floor(timeLeft / 60)).padStart(2, "0")}:
+            {String(timeLeft % 60).padStart(2, "0")}
+           </span> 
+          )}
           <span>
             Passing score:{" "}
             {attempt.passing_percent}%
@@ -422,6 +551,7 @@ export default function QuizTaking() {
 
                       <input
                         type="radio"
+                        disabled={timeLeft === 0 || submitting}
                         name={`question-${question.attempt_question_id}`}
                         value={
                           option.id
@@ -475,6 +605,7 @@ export default function QuizTaking() {
         onClick={
           handleSubmit
         }
+        disabled={submitting}
       >
         Submit Quiz
       </button>

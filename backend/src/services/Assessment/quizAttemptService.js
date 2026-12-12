@@ -624,13 +624,21 @@ async function getAttemptQuestions(client, attemptId) {
 
 async function getAttemptForLearner(attemptId, learnerId) {
   const attemptResult = await pool.query(
-    `SELECT assessment_attempts.id, assessment_attempts.assessment_id,
-          assessment_attempts.attempt_number, assessment_attempts.status,
-          assessment_attempts.started_at, assessment_attempts.expires_at,
-          assessments.title
-     FROM assessment_attempts
-     JOIN assessments ON assessments.id = assessment_attempts.assessment_id
-     WHERE assessment_attempts.id = $1 AND assessment_attempts.learner_id = $2`,
+    `SELECT
+    assessment_attempts.id,
+    assessment_attempts.assessment_id,
+    assessment_attempts.attempt_number,
+    assessment_attempts.status,
+    assessment_attempts.started_at,
+    assessment_attempts.expires_at,
+    assessments.title,
+    assessments.time_limit_seconds,
+    assessments.passing_percent
+ FROM assessment_attempts
+ JOIN assessments
+    ON assessments.id = assessment_attempts.assessment_id
+ WHERE assessment_attempts.id = $1
+   AND assessment_attempts.learner_id = $2`,
     [attemptId, learnerId]
   );
   if (attemptResult.rowCount === 0) {
@@ -1677,6 +1685,7 @@ async function updateCourseProgress(client, attempt) {
       aa.enrollment_id,
       aa.passing_percent_snapshot,
       aa.expires_at,
+      (aa.expires_at <= NOW()) AS is_expired,
       a.response_mode,
       a.purpose,
       a.lesson_id
@@ -1703,10 +1712,20 @@ async function updateCourseProgress(client, attempt) {
     );
   }
 
-  // Save the latest answers before submitting.
-  if (Array.isArray(answers) && answers.length > 0) {
+  const isTimedOut = attempt.is_expired;
+
+// Save answers only if the attempt is still within the time limit.
+if (
+    !isTimedOut &&
+    Array.isArray(answers) &&
+    answers.length > 0
+) {
     await persistAnswers(client, attemptId, answers);
-  }
+}
+
+const finalSubmissionReason = isTimedOut
+    ? "timeout"
+    : (submissionReason || "learner_submitted");
 
   /*
    * Get the maximum possible score.
@@ -1756,7 +1775,7 @@ async function updateCourseProgress(client, attempt) {
       `,
       [
         attemptId,
-        submissionReason || "learner_submitted"
+        finalSubmissionReason
       ]
     );
 
@@ -1764,7 +1783,7 @@ async function updateCourseProgress(client, attempt) {
       id: attempt.id,
       status: "awaiting_grading",
       submission_reason:
-        submissionReason || "learner_submitted",
+        finalSubmissionReason,
       score: null,
       maxPoints,
       isPassed: null
@@ -1800,7 +1819,7 @@ async function updateCourseProgress(client, attempt) {
     `,
     [
       attemptId,
-      submissionReason || "learner_submitted",
+      finalSubmissionReason,
       score,
       isPassed
     ]
@@ -1823,7 +1842,7 @@ async function updateCourseProgress(client, attempt) {
     id: attempt.id,
     status: "graded",
     submission_reason:
-      submissionReason || "learner_submitted",
+      finalSubmissionReason,
     score,
     maxPoints,
     isPassed
